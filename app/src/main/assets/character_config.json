@@ -1,0 +1,23 @@
+{
+  "frameWidth": 16,
+  "frameHeight": 16,
+  "sheetWidth": 64,
+  "sheetHeight": 48,
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frameCount": 1,
+      "fps": 1.0
+    },
+    "walk": {
+      "row": 1,
+      "frameCount": 4,
+      "fps": 8.0
+    },
+    "swim": {
+      "row": 2,
+      "frameCount": 2,
+      "fps": 4.0
+    }
+  }
+}

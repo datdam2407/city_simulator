@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modular 16×16 Pixel Art Character Forge</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f131c;
+      --panel: #171d2b;
+      --panel-2: #1e2638;
+      --border: #2c3750;
+      --text: #e6edf7;
+      --muted: #8b9bb8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: grid;
+      place-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      font-size: 13px;
+      color: #0b1120;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #27324a;
+      border-color: #42537a;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: var(--accent-2);
+      border-color: #16a34a;
+      color: #052e16;
+    }
+
+    button.primary:hover { background: #4ade80; }
+
+    button.secondary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #eff6ff;
+    }
+
+    button.secondary:hover { background: #3b82f6; }
+
+    button.active {
+      background: var(--accent);
+      border-color: #7dd3fc;
+      color: #082f49;
+    }
+
+    main {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1020px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 14px;
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .checker {
+      background-color: #1c2333;
+      background-image:
+        linear-gradient(45deg, #252f45 25%, transparent 25%),
+        linear-gradient(-45deg, #252f45 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #252f45 75%),
+        linear-gradient(-45deg, transparent 75%, #252f45 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .pixelated {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .live-stage {
+      width: 220px;
+      height: 220px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .live-stage canvas {
+      width: 160px;
+      height: 160px;
+    }
+
+    .stage-meta {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: rgba(230, 237, 247, 0.78);
+      pointer-events: none;
+    }
+
+    .anim-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .anim-bar button {
+      padding: 6px 11px;
+      font-size: 12px;
+    }
+
+    .composite-sheet-box {
+      width: 100%;
+      margin-top: 4px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #121723;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .composite-sheet-box span {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .composite-sheet-box canvas {
+      width: 256px;
+      height: 192px;
+      border: 1px solid #334155;
+      border-radius: 6px;
+    }
+
+    .controls-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .part-row {
+      display: grid;
+      grid-template-columns: 78px 1fr 44px;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+
+    .part-row label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .part-row select {
+      width: 100%;
+      background: #0f1522;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .part-row input[type="color"] {
+      width: 40px;
+      height: 30px;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      background: transparent;
+      padding: 2px;
+      cursor: pointer;
+    }
+
+    .no-tint-tag {
+      font-size: 10px;
+      text-align: center;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #111827;
+      border: 1px dashed #334155;
+      border-radius: 6px;
+      padding: 5px 2px;
+    }
+
+    .export-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-pills button {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .spec-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #93c5fd;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 8px;
+      border-radius: 999px;
+    }
+
+    .sheets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .sheet-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sheet-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .sheet-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .sheet-cat {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .sheet-preview-wrap {
+      border-radius: 8px;
+      border: 1px solid #334155;
+      padding: 8px;
+      display: grid;
+      place-items: center;
+    }
+
+    .sheet-preview-wrap canvas {
+      width: 192px;
+      height: 144px;
+    }
+
+    .sheet-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sheet-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .sheet-card-foot button {
+      padding: 5px 10px;
+      font-size: 11.5px;
+    }
+
+    .palette-note {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #121826;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .swatch {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      vertical-align: -1px;
+      border: 1px solid #475569;
+      margin: 0 3px 0 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">16²</div>
+      <div>
+        <h1>Modular 16×16 Pixel Art Character Forge</h1>
+        <p>64×48px Grayscale-Tintable Sprite Sheets · Android <code>PorterDuff.Mode.MULTIPLY</code> Ready</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btnRandomize" class="secondary">🎲 Randomize Resident</button>
+      <button id="btnDownloadJson">📄 character_config.json</button>
+      <button id="btnDownloadZip" class="primary">📦 Download All as ZIP</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: LIVE PREVIEW & MIX-AND-MATCH STUDIO -->
+    <section class="card">
+      <div class="card-title">
+        <span>Live Preview (10× Zoom)</span>
+        <span class="spec-pill">16×16 · MULTIPLY</span>
+      </div>
+
+      <div class="stage-wrap">
+        <div class="live-stage checker">
+          <canvas id="liveCanvas" class="pixelated" width="16" height="16"></canvas>
+          <div class="stage-meta">
+            <span id="metaAnim">walk · f0</span>
+            <span id="metaFps">8 fps</span>
+          </div>
+        </div>
+
+        <div class="anim-bar">
+          <button id="btnPlayPause" class="active">⏸ Pause</button>
+          <button data-anim="idle">Idle (1f)</button>
+          <button data-anim="walk" class="active">Walk (4f)</button>
+          <button data-anim="swim">Swim (2f)</button>
+          <button id="btnFlip">⇄ Flip</button>
+          <button id="btnWater">💧 Water Line</button>
+        </div>
+
+        <div class="composite-sheet-box">
+          <span>Tinted Composite Sheet (64×48 @ 4×) — Row 0: Idle | Row 1: Walk | Row 2: Swim</span>
+          <canvas id="compositeSheetCanvas" class="pixelated checker" width="64" height="48"></canvas>
+        </div>
+      </div>
+
+      <div class="controls-grid" id="controlsGrid"></div>
+
+      <div class="palette-note">
+        <strong>Grayscale Tinting Rule:</strong> Raw exports use pure
+        <span class="swatch" style="background:#FFFFFF"></span><code>#FFFFFF</code>,
+        <span class="swatch" style="background:#D9D9D9"></span><code>#D9D9D9</code>,
+        <span class="swatch" style="background:#A6A6A6"></span><code>#A6A6A6</code>
+        on transparent pixels for crisp <code>MULTIPLY</code> tinting. Only <code>eyes_*</code> use fixed
+        <span class="swatch" style="background:#1A1A1A"></span><code>#1A1A1A</code>.
+      </div>
+    </section>
+
+    <!-- RIGHT: EXPORT PANEL & ALL RAW 64x48 SHEETS -->
+    <section class="card">
+      <div class="export-toolbar">
+        <div class="card-title" style="margin:0;">
+          <span>Raw 64×48 Sprite Sheets (<span id="partCount">0</span> Parts)</span>
+        </div>
+        <div class="filter-pills" id="filterPills"></div>
+      </div>
+      <div class="sheets-grid" id="sheetsGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. CONSTANTS & CHARACTER CONFIG SPECIFICATION
+      // =========================================================================
+      const CELL_W = 16;
+      const CELL_H = 16;
+      const SHEET_W = 64; // 4 columns x 16px
+      const SHEET_H = 48; // 3 rows x 16px
+
+      // Strict grayscale palette for PorterDuff.Mode.MULTIPLY tinting
+      const C_HI  = '#FFFFFF'; // Highlight
+      const C_MID = '#D9D9D9'; // Midtone
+      const C_SHD = '#A6A6A6'; // Shading
+      const C_EYE = '#1A1A1A'; // Fixed non-tinted eyes
+
+      const PALETTE_MAP = {
+        'W': C_HI,
+        'M': C_MID,
+        'S': C_SHD,
+        'K': C_EYE,
+      };
+
+      const ANIMATIONS = {
+        idle: { row: 0, frameCount: 1, fps: 1 },
+        walk: { row: 1, frameCount: 4, fps: 8 },
+        swim: { row: 2, frameCount: 2, fps: 4 },
+      };
+
+      // Frame pose metadata shared across ALL modular layers so every part aligns pixel-perfectly:
+      // - Row 0 (idle): Col 0 only
+      // - Row 1 (walk): Col 0 contact-L, Col 1 passing bob up (-1px), Col 2 contact-R, Col 3 passing bob up (-1px)
+      // - Row 2 (swim): Col 0 stroke-A (bob +1), Col 1 stroke-B (bob 0); lower body omitted (maxY = 10)
+      const FRAME_POSES = [
+        { row: 0, col: 0, mode: 'idle', bobY: 0,  stride: 0,  swimStroke: 0 },
+        { row: 1, col: 0, mode: 'walk', bobY: 0,  stride: -1, swimStroke: 0 },
+        { row: 1, col: 1, mode: 'walk', bobY: -1, stride: 0,  swimStroke: 0 },
+        { row: 1, col: 2, mode: 'walk', bobY: 0,  stride: 1,  swimStroke: 0 },
+        { row: 1, col: 3, mode: 'walk', bobY: -1, stride: 0,  swimStroke: 0 },
+        { row: 2, col: 0, mode: 'swim', bobY: 1,  stride: 0,  swimStroke: 0 },
+        { row: 2, col: 1, mode: 'swim', bobY: 0,  stride: 0,  swimStroke: 1 },
+      ];
+
+      // =========================================================================
+      // 2. PIXEL MATRIX DRAWING HELPERS (16x16 LOCAL SPACE -> 64x48 SHEET)
+      // =========================================================================
+      function createSheetCanvas() {
+        const c = document.createElement('canvas');
+        c.width = SHEET_W;
+        c.height = SHEET_H;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        return c;
+      }
+
+      /**
+       * Draws a 16-column ASCII pixel matrix onto a single 16x16 frame inside a 64x48 sheet.
+       * Characters: '.' = transparent, 'W' = #FFFFFF, 'M' = #D9D9D9, 'S' = #A6A6A6, 'K' = #1A1A1A.
+       * Automatically clamps to the frame cell bounds [0..15] and optional `maxLocalY` (used for swim clipping).
+       */
+      function stampMatrix(ctx, col, row, matrix, offsetY = 0, maxLocalY = 15) {
+        const ox = col * CELL_W;
+        const oy = row * CELL_H;
+        for (let y = 0; y < matrix.length; y++) {
+          const ly = y + offsetY;
+          if (ly < 0 || ly > maxLocalY || ly >= CELL_H) continue;
+          const line = matrix[y];
+          for (let x = 0; x < line.length && x < CELL_W; x++) {
+            const ch = line[x];
+            const color = PALETTE_MAP[ch];
+            if (!color) continue;
+            ctx.fillStyle = color;
+            ctx.fillRect(ox + x, oy + ly, 1, 1);
+          }
+        }
+      }
+
+      function px(ctx, col, row, x, y, color, maxLocalY = 15) {
+        if (x < 0 || x >= CELL_W || y < 0 || y > maxLocalY || y >= CELL_H) return;
+        ctx.fillStyle = color;
+        ctx.fillRect(col * CELL_W + x, row * CELL_H + y, 1, 1);
+      }
+
+      function rect(ctx, col, row, x, y, w, h, color, maxLocalY = 15) {
+        for (let dy = 0; dy < h; dy++) {
+          for (let dx = 0; dx < w; dx++) {
+            px(ctx, col, row, x + dx, y + dy, color, maxLocalY);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 3. PIXEL-ACCURATE MATRICES FOR ALL 19 MODULAR PARTS
+      //    Proportions: ~10px wide (x=3..12), 14px tall (y=2..15), anchored at y=15
+      //    Head: x=4..11, y=2..7 (3/4 right-facing: eyes at x=6 and x=10, y=4..5)
+      //    Torso: x=5..10, y=8..12 | Arms: x=4 & x=11 | Legs: y=13..15
+      // =========================================================================
+
+      // --- 1. BODY (body_default) ---
+      const HEAD_MATRIX = [
+        '................', // y=0
+        '................', // y=1
+        '.....WWWWWW.....', // y=2 crown highlight
+        '....WMMMMMMM....', // y=3 forehead
+        '....WMMMMMMS....', // y=4 eye line
+        '....WMMMMMMS....', // y=5 cheek line
+        '....MMMMMMMM....', // y=6 lower face
+        '.....SMMMMS.....', // y=7 jaw shading
+      ];
+
+      function drawBodyDefault(ctx, pose) {
+        const { col, row, mode, bobY, stride, swimStroke } = pose;
+        if (mode === 'swim') {
+          const maxY = 10;
+          // Head & neck bobbing above water line
+          stampMatrix(ctx, col, row, HEAD_MATRIX, bobY, maxY);
+          rect(ctx, col, row, 6, 8 + bobY, 4, 1, C_SHD, maxY); // neck
+          // Bare shoulders above water
+          rect(ctx, col, row, 5, 9 + bobY, 6, 2, C_MID, maxY);
+          px(ctx, col, row, 5, 9 + bobY, C_HI, maxY);
+          px(ctx, col, row, 10, 9 + bobY, C_SHD, maxY);
+          // Alternating swimming arm strokes (lower body omitted/transparent!)
+          if (swimStroke === 0) {
+            // Left arm stretched out, right arm tucked
+            rect(ctx, col, row, 2, 9 + bobY, 3, 1, C_HI, maxY);
+            rect(ctx, col, row, 3, 10 + bobY, 2, 1, C_MID, maxY);
+            rect(ctx, col, row, 11, 9 + bobY, 2, 1, C_SHD, maxY);
+          } else {
+            // Right arm stretched out, left arm tucked
+            rect(ctx, col, row, 3, 9 + bobY, 2, 1, C_SHD, maxY);
+            rect(ctx, col, row, 11, 9 + bobY, 3, 1, C_HI, maxY);
+            rect(ctx, col, row, 11, 10 + bobY, 2, 1, C_MID, maxY);
+          }
+          return;
+        }
+
+        // Standing / Walking pose
+        stampMatrix(ctx, col, row, HEAD_MATRIX, bobY);
+
+        // Neck (y=8) + base torso (x=5..10, y=8..12)
+        rect(ctx, col, row, 6, 8 + bobY, 4, 1, C_SHD);
+        rect(ctx, col, row, 5, 9 + bobY, 6, 4, C_MID);
+        rect(ctx, col, row, 5, 9 + bobY, 1, 3, C_HI);
+        rect(ctx, col, row, 10, 9 + bobY, 1, 3, C_SHD);
+
+        // Arms (swing opposite to stride)
+        const leftArmY = 9 + bobY + (stride === -1 ? 1 : stride === 1 ? -1 : 0);
+        const rightArmY = 9 + bobY + (stride === 1 ? 1 : stride === -1 ? -1 : 0);
+        rect(ctx, col, row, 4, leftArmY, 1, 3, C_HI);
+        px(ctx, col, row, 4, leftArmY + 2, C_MID); // left hand
+        rect(ctx, col, row, 11, rightArmY, 1, 3, C_SHD);
+        px(ctx, col, row, 11, rightArmY + 2, C_MID); // right hand
+
+        // Legs & feet anchored to y=15
+        if (stride === -1) {
+          // Contact Left: left leg forward (x=4..5), right leg back (x=9..10)
+          rect(ctx, col, row, 4, 13, 2, 2, C_MID);
+          rect(ctx, col, row, 4, 15, 2, 1, C_SHD);
+          rect(ctx, col, row, 9, 13, 2, 2, C_SHD);
+          rect(ctx, col, row, 9, 15, 2, 1, C_SHD);
+        } else if (stride === 1) {
+          // Contact Right: left leg back (x=5..6), right leg forward (x=10..11)
+          rect(ctx, col, row, 5, 13, 2, 2, C_SHD);
+          rect(ctx, col, row, 5, 15, 2, 1, C_SHD);
+          rect(ctx, col, row, 10, 13, 2, 2, C_MID);
+          rect(ctx, col, row, 10, 15, 2, 1, C_SHD);
+        } else if (bobY === -1) {
+          // Passing bob up: legs close together, feet lifted subtly to y=14..15
+          rect(ctx, col, row, 6, 12, 2, 3, C_MID);
+          rect(ctx, col, row, 6, 15, 2, 1, C_SHD);
+          rect(ctx, col, row, 8, 12, 2, 2, C_SHD);
+          rect(ctx, col, row, 8, 14, 2, 1, C_SHD);
+        } else {
+          // Neutral Idle (feet anchored cleanly on y=15)
+          rect(ctx, col, row, 5, 13, 2, 2, C_MID);
+          rect(ctx, col, row, 5, 15, 2, 1, C_SHD);
+          rect(ctx, col, row, 9, 13, 2, 2, C_MID);
+          rect(ctx, col, row, 9, 15, 2, 1, C_SHD);
+        }
+      }
+
+      // --- 2. EYES (Fixed #1A1A1A, non-tinted) ---
+      const EYES_MATRICES = {
+        eyes_dot: [
+          '................',
+          '................',
+          '................',
+          '................',
+          '......K...K.....', // y=4
+          '......K...K.....', // y=5
+        ],
+        eyes_happy: [
+          '................',
+          '................',
+          '................',
+          '................',
+          '......K...K.....', // y=4 peak of ^ ^
+          '.....K.K.K.K....', // y=5 legs of ^ ^
+        ],
+        eyes_glasses: [
+          '................',
+          '................',
+          '................',
+          '.....KKK.KKK....', // y=3 top rims
+          '....KKWKKKWKK...', // y=4 lenses + bridge + temples
+          '.....KKK.KKK....', // y=5 bottom rims
+        ],
+      };
+
+      // --- 3. HAIR (5 grayscale-tintable styles) ---
+      const HAIR_MATRICES = {
+        hair_short_01: [
+          '................', // y=0
+          '.....WWWWWW.....', // y=1
+          '....WWMMMMMS....', // y=2
+          '....WMM..MMS....', // y=3 neat parted fringe
+          '....M...........', // y=4 left sideburn
+          '................',
+        ],
+        hair_bangs_02: [
+          '................', // y=0
+          '....WWWWWWWW....', // y=1
+          '...WWMMMMMMMS...', // y=2
+          '...WMWWMMWMMMS..', // y=3 full cute bangs across forehead
+          '...WM.......MS..', // y=4 framing locks
+          '...MS.......MS..', // y=5
+          '...SS........S..', // y=6
+        ],
+        hair_long_03: [
+          '................', // y=0
+          '....WWWWWWWW....', // y=1
+          '...WWMMMMMMMS...', // y=2
+          '...WMM....MMS...', // y=3
+          '...WM......MS...', // y=4
+          '...WM......MS...', // y=5
+          '...WM......MS...', // y=6
+          '...WM......MS...', // y=7
+          '...MS......SS...', // y=8 flowing past shoulders
+          '...MS......SS...', // y=9
+          '...SS.......S...', // y=10
+        ],
+        hair_curly_04: [
+          '....WW.WW.WW....', // y=0 fluffy curly crown
+          '...WMWWMMWWMS...', // y=1
+          '..WMMMWMMMMMMS..', // y=2
+          '..WMMS....SMMS..', // y=3
+          '..WMM......MMS..', // y=4
+          '...MS......MS...', // y=5
+          '...SS......SS...', // y=6
+        ],
+        hair_bald: [
+          '................', // Intentionally transparent (shiny scalp already on body_default)
+        ],
+      };
+
+      // --- 4. TOPS (4 grayscale-tintable styles) ---
+      function drawTopTshirt(ctx, pose) {
+        const { col, row, mode, bobY, stride } = pose;
+        const maxY = mode === 'swim' ? 10 : 15;
+        // Crew-neck torso
+        rect(ctx, col, row, 5, 8 + bobY, 6, 4, C_MID, maxY);
+        rect(ctx, col, row, 5, 8 + bobY, 2, 3, C_HI, maxY);
+        rect(ctx, col, row, 10, 8 + bobY, 1, 4, C_SHD, maxY);
+        // Collar cutout shows neck
+        rect(ctx, col, row, 7, 8 + bobY, 2, 1, C_SHD, maxY);
+        // Short sleeves
+        if (mode !== 'swim') {
+          const ly = 9 + bobY + (stride === -1 ? 1 : stride === 1 ? -1 : 0);
+          const ry = 9 + bobY + (stride === 1 ? 1 : stride === -1 ? -1 : 0);
+          px(ctx, col, row, 4, ly, C_HI, maxY);
+          px(ctx, col, row, 11, ry, C_SHD, maxY);
+          // Hem line
+          rect(ctx, col, row, 5, 11 + bobY, 6, 1, C_SHD, maxY);
+        }
+      }
+
+      function drawTopSuit(ctx, pose) {
+        const { col, row, mode, bobY, stride } = pose;
+        const maxY = mode === 'swim' ? 10 : 15;
+        // Structured jacket
+        rect(ctx, col, row, 5, 8 + bobY, 6, 5, C_MID, maxY);
+        rect(ctx, col, row, 5, 8 + bobY, 2, 4, C_HI, maxY);
+        rect(ctx, col, row, 10, 8 + bobY, 1, 5, C_SHD, maxY);
+        // Crisp white dress shirt V-neck + shaded tie down center (x=8)
+        rect(ctx, col, row, 7, 8 + bobY, 3, 2, C_HI, maxY);
+        rect(ctx, col, row, 8, 8 + bobY, 1, 4, C_SHD, maxY);
+        // Lapel shading
+        px(ctx, col, row, 6, 9 + bobY, C_SHD, maxY);
+        px(ctx, col, row, 9, 9 + bobY, C_SHD, maxY);
+        // Full jacket sleeves
+        if (mode !== 'swim') {
+          const ly = 9 + bobY + (stride === -1 ? 1 : stride === 1 ? -1 : 0);
+          const ry = 9 + bobY + (stride === 1 ? 1 : stride === -1 ? -1 : 0);
+          rect(ctx, col, row, 4, ly, 1, 2, C_HI, maxY);
+          rect(ctx, col, row, 11, ry, 1, 2, C_SHD, maxY);
+        }
+      }
+
+      function drawTopHoodie(ctx, pose) {
+        const { col, row, mode, bobY, stride } = pose;
+        const maxY = mode === 'swim' ? 10 : 15;
+        // Chunky hood collar around neck
+        rect(ctx, col, row, 4, 8 + bobY, 8, 1, C_HI, maxY);
+        px(ctx, col, row, 11, 8 + bobY, C_SHD, maxY);
+        // Main body
+        rect(ctx, col, row, 5, 9 + bobY, 6, 4, C_MID, maxY);
+        rect(ctx, col, row, 5, 9 + bobY, 1, 3, C_HI, maxY);
+        rect(ctx, col, row, 10, 9 + bobY, 1, 4, C_SHD, maxY);
+        // Drawstrings
+        px(ctx, col, row, 7, 9 + bobY, C_HI, maxY);
+        px(ctx, col, row, 9, 9 + bobY, C_HI, maxY);
+        if (mode !== 'swim') {
+          // Kangaroo pocket
+          rect(ctx, col, row, 6, 11 + bobY, 4, 2, C_SHD, maxY);
+          rect(ctx, col, row, 7, 11 + bobY, 2, 1, C_MID, maxY);
+          // Long sleeves
+          const ly = 9 + bobY + (stride === -1 ? 1 : stride === 1 ? -1 : 0);
+          const ry = 9 + bobY + (stride === 1 ? 1 : stride === -1 ? -1 : 0);
+          rect(ctx, col, row, 4, ly, 1, 2, C_HI, maxY);
+          rect(ctx, col, row, 11, ry, 1, 2, C_SHD, maxY);
+        }
+      }
+
+      function drawTopDress(ctx, pose) {
+        const { col, row, mode, bobY } = pose;
+        const maxY = mode === 'swim' ? 10 : 15;
+        // Bodice
+        rect(ctx, col, row, 5, 8 + bobY, 6, 4, C_MID, maxY);
+        rect(ctx, col, row, 5, 8 + bobY, 2, 3, C_HI, maxY);
+        rect(ctx, col, row, 10, 8 + bobY, 1, 4, C_SHD, maxY);
+        // Waistband
+        rect(ctx, col, row, 5, 11 + bobY, 6, 1, C_SHD, maxY);
+        // Flared dress skirt (omitted on swim row automatically via maxY = 10!)
+        if (mode !== 'swim') {
+          rect(ctx, col, row, 4, 12 + bobY, 8, 2, C_MID, maxY);
+          rect(ctx, col, row, 4, 12 + bobY, 2, 2, C_HI, maxY);
+          rect(ctx, col, row, 10, 12 + bobY, 2, 2, C_SHD, maxY);
+          rect(ctx, col, row, 4, 14 + bobY, 8, 1, C_SHD, maxY);
+          // Subtle pleats
+          px(ctx, col, row, 7, 13 + bobY, C_SHD, maxY);
+          px(ctx, col, row, 9, 13 + bobY, C_SHD, maxY);
+        }
+      }
+
+      // --- 5. BOTTOMS (3 grayscale-tintable styles; transparent in swim row!) ---
+      function drawBottomPants(ctx, pose) {
+        const { col, row, mode, bobY, stride } = pose;
+        if (mode === 'swim') return; // Lower body omitted while swimming
+        // Waistband
+        rect(ctx, col, row, 5, 12 + bobY, 6, 1, C_SHD);
+        if (stride === -1) {
+          rect(ctx, col, row, 4, 13, 2, 2, C_HI);
+          rect(ctx, col, row, 5, 13, 1, 2, C_MID);
+          rect(ctx, col, row, 9, 13, 2, 2, C_SHD);
+        } else if (stride === 1) {
+          rect(ctx, col, row, 5, 13, 2, 2, C_SHD);
+          rect(ctx, col, row, 10, 13, 2, 2, C_HI);
+          rect(ctx, col, row, 11, 13, 1, 2, C_MID);
+        } else if (bobY === -1) {
+          rect(ctx, col, row, 6, 12, 2, 3, C_MID);
+          px(ctx, col, row, 6, 12, C_HI);
+          rect(ctx, col, row, 8, 12, 2, 2, C_SHD);
+        } else {
+          rect(ctx, col, row, 5, 13, 2, 2, C_MID);
+          px(ctx, col, row, 5, 13, C_HI);
+          rect(ctx, col, row, 9, 13, 2, 2, C_MID);
+          px(ctx, col, row, 10, 13, C_SHD);
+        }
+      }
+
+      function drawBottomShorts(ctx, pose) {
+        const { col, row, mode, bobY, stride } = pose;
+        if (mode === 'swim') return;
+        rect(ctx, col, row, 5, 12 + bobY, 6, 1, C_MID);
+        px(ctx, col, row, 5, 12 + bobY, C_HI);
+        px(ctx, col, row, 10, 12 + bobY, C_SHD);
+        if (stride === -1) {
+          rect(ctx, col, row, 4, 13, 2, 1, C_MID);
+          rect(ctx, col, row, 9, 13, 2, 1, C_SHD);
+        } else if (stride === 1) {
+          rect(ctx, col, row, 5, 13, 2, 1, C_SHD);
+          rect(ctx, col, row, 10, 13, 2, 1, C_MID);
+        } else if (bobY === -1) {
+          rect(ctx, col, row, 6, 12, 4, 2, C_MID);
+          rect(ctx, col, row, 8, 13, 2, 1, C_SHD);
+        } else {
+          rect(ctx, col, row, 5, 13, 2, 1, C_MID);
+          rect(ctx, col, row, 9, 13, 2, 1, C_SHD);
+        }
+      }
+
+      function drawBottomSkirt(ctx, pose) {
+        const { col, row, mode, bobY, stride } = pose;
+        if (mode === 'swim') return;
+        const shift = stride === -1 ? -1 : stride === 1 ? 1 : 0;
+        rect(ctx, col, row, 5, 12 + bobY, 6, 1, C_HI);
+        rect(ctx, col, row, 4 + Math.min(0, shift), 13 + bobY, 8 + Math.abs(shift), 1, C_MID);
+        rect(ctx, col, row, 4, 14 + bobY, 8, 1, C_SHD);
+        px(ctx, col, row, 7, 13 + bobY, C_SHD);
+        px(ctx, col, row, 9, 13 + bobY, C_SHD);
+      }
+
+      // --- 6. ACCESSORIES (3 grayscale-tintable styles) ---
+      const ACC_MATRICES = {
+        acc_cap: [
+          '.....WWWWWW.....', // y=0 crown top
+          '....WWMMMMMS....', // y=1 cap dome
+          '....SSSSSSSSWW..', // y=2 right-facing visor brim!
+        ],
+        acc_beanie: [
+          '......WWWW......', // y=0 pom-pom
+          '....WWMMMMWS....', // y=1 knit dome
+          '...WMMMWMMMWMS..', // y=2 folded ribbed cuff
+        ],
+        acc_mustache: [
+          '................', // y=0
+          '................', // y=1
+          '................', // y=2
+          '................', // y=3
+          '................', // y=4
+          '................', // y=5
+          '......WWWWW.....', // y=6 upper mustache curl
+          '.....SS...SS....', // y=7 handlebar tips
+        ],
+      };
+
+      // =========================================================================
+      // 4. MODULAR PART CATALOG (19 EXPORTABLE 64x48 SHEETS)
+      // =========================================================================
+      const PARTS = [
+        { id: 'body_default',  category: 'body',      tintable: true,  draw: drawBodyDefault },
+
+        { id: 'eyes_dot',      category: 'eyes',      tintable: false, matrix: EYES_MATRICES.eyes_dot },
+        { id: 'eyes_happy',    category: 'eyes',      tintable: false, matrix: EYES_MATRICES.eyes_happy },
+        { id: 'eyes_glasses',  category: 'eyes',      tintable: false, matrix: EYES_MATRICES.eyes_glasses },
+
+        { id: 'hair_short_01', category: 'hair',      tintable: true,  matrix: HAIR_MATRICES.hair_short_01 },
+        { id: 'hair_bangs_02', category: 'hair',      tintable: true,  matrix: HAIR_MATRICES.hair_bangs_02 },
+        { id: 'hair_long_03',  category: 'hair',      tintable: true,  matrix: HAIR_MATRICES.hair_long_03 },
+        { id: 'hair_curly_04', category: 'hair',      tintable: true,  matrix: HAIR_MATRICES.hair_curly_04 },
+        { id: 'hair_bald',     category: 'hair',      tintable: true,  matrix: HAIR_MATRICES.hair_bald },
+
+        { id: 'top_tshirt',    category: 'top',       tintable: true,  draw: drawTopTshirt },
+        { id: 'top_suit',      category: 'top',       tintable: true,  draw: drawTopSuit },
+        { id: 'top_hoodie',    category: 'top',       tintable: true,  draw: drawTopHoodie },
+        { id: 'top_dress',     category: 'top',       tintable: true,  draw: drawTopDress },
+
+        { id: 'bottom_pants',  category: 'bottom',    tintable: true,  draw: drawBottomPants },
+        { id: 'bottom_shorts', category: 'bottom',    tintable: true,  draw: drawBottomShorts },
+        { id: 'bottom_skirt',  category: 'bottom',    tintable: true,  draw: drawBottomSkirt },
+
+        { id: 'acc_cap',       category: 'accessory', tintable: true,  matrix: ACC_MATRICES.acc_cap },
+        { id: 'acc_beanie',    category: 'accessory', tintable: true,  matrix: ACC_MATRICES.acc_beanie },
+        { id: 'acc_mustache',  category: 'accessory', tintable: true,  matrix: ACC_MATRICES.acc_mustache },
+      ];
+
+      // Pre-bake all 19 raw 64x48 grayscale canvases immediately
+      const bakedSheets = new Map();
+      for (const part of PARTS) {
+        const canvas = createSheetCanvas();
+        const ctx = canvas.getContext('2d');
+        for (const pose of FRAME_POSES) {
+          if (part.draw) {
+            part.draw(ctx, pose);
+          } else if (part.matrix) {
+            const maxY = pose.mode === 'swim' ? 10 : 15;
+            stampMatrix(ctx, pose.col, pose.row, part.matrix, pose.bobY, maxY);
+          }
+        }
+        bakedSheets.set(part.id, canvas);
+      }
+
+      // =========================================================================
+      // 5. EXACT PORTER-DUFF MULTIPLY COMPOSITOR (MATCHES ANDROID ENGINE 1:1)
+      // =========================================================================
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        return [
+          parseInt(clean.slice(0, 2), 16),
+          parseInt(clean.slice(2, 4), 16),
+          parseInt(clean.slice(4, 6), 16),
+        ];
+      }
+
+      const scratchCanvas = createSheetCanvas();
+      const scratchCtx = scratchCanvas.getContext('2d');
+
+      /**
+       * Blits a 64x48 raw grayscale sheet onto `targetCtx` applying exact pixel-wise
+       * PorterDuff.Mode.MULTIPLY color tinting when `tintHex` is non-null.
+       */
+      function blitTintedSheet(targetCtx, sourceCanvas, tintHex) {
+        if (!tintHex) {
+          targetCtx.drawImage(sourceCanvas, 0, 0);
+          return;
+        }
+        scratchCtx.clearRect(0, 0, SHEET_W, SHEET_H);
+        scratchCtx.drawImage(sourceCanvas, 0, 0);
+        const img = scratchCtx.getImageData(0, 0, SHEET_W, SHEET_H);
+        const data = img.data;
+        const [tr, tg, tb] = hexToRgb(tintHex);
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] === 0) continue;
+          data[i]     = (data[i]     * tr + 127) / 255 | 0;
+          data[i + 1] = (data[i + 1] * tg + 127) / 255 | 0;
+          data[i + 2] = (data[i + 2] * tb + 127) / 255 | 0;
+        }
+        scratchCtx.putImageData(img, 0, 0);
+        targetCtx.drawImage(scratchCanvas, 0, 0);
+      }
+
+      // =========================================================================
+      // 6. INTERACTIVE STATE & UI WIRING
+      // =========================================================================
+      const LAYERS_ORDER = [
+        { key: 'body',      label: 'Body',      tintable: true,  optional: false },
+        { key: 'bottom',    label: 'Bottom',    tintable: true,  optional: true  },
+        { key: 'top',       label: 'Top',       tintable: true,  optional: false },
+        { key: 'eyes',      label: 'Eyes',      tintable: false, optional: false },
+        { key: 'hair',      label: 'Hair',      tintable: true,  optional: false },
+        { key: 'accessory', label: 'Accessory', tintable: true,  optional: true  },
+      ];
+
+      const state = {
+        selected: {
+          body: 'body_default',
+          bottom: 'bottom_pants',
+          top: 'top_hoodie',
+          eyes: 'eyes_dot',
+          hair: 'hair_bangs_02',
+          accessory: 'none',
+        },
+        colors: {
+          body: '#f2c29b',
+          bottom: '#334155',
+          top: '#38bdf8',
+          hair: '#5c3a21',
+          accessory: '#ef4444',
+        },
+        anim: 'walk',
+        playing: true,
+        flipX: false,
+        showWaterLine: true,
+        frameIndex: 0,
+        frameAccum: 0,
+        filterCategory: 'all',
+      };
+
+      const compositeSheetCanvas = document.getElementById('compositeSheetCanvas');
+      const compositeSheetCtx = compositeSheetCanvas.getContext('2d');
+      compositeSheetCtx.imageSmoothingEnabled = false;
+
+      const liveCanvas = document.getElementById('liveCanvas');
+      const liveCtx = liveCanvas.getContext('2d');
+      liveCtx.imageSmoothingEnabled = false;
+
+      const metaAnim = document.getElementById('metaAnim');
+      const metaFps = document.getElementById('metaFps');
+
+      function rebuildCompositeSheet() {
+        compositeSheetCtx.clearRect(0, 0, SHEET_W, SHEET_H);
+        for (const layer of LAYERS_ORDER) {
+          const partId = state.selected[layer.key];
+          if (!partId || partId === 'none') continue;
+          // Hide bottom when wearing full dress unless user explicitly wants layering
+          const src = bakedSheets.get(partId);
+          if (!src) continue;
+          const tint = layer.tintable ? state.colors[layer.key] : null;
+          blitTintedSheet(compositeSheetCtx, src, tint);
+        }
+        renderLiveFrame();
+      }
+
+      function renderLiveFrame() {
+        const spec = ANIMATIONS[state.anim];
+        const col = state.frameIndex % spec.frameCount;
+        const sx = col * CELL_W;
+        const sy = spec.row * CELL_H;
+
+        liveCtx.clearRect(0, 0, CELL_W, CELL_H);
+        liveCtx.save();
+        if (state.flipX) {
+          liveCtx.translate(CELL_W, 0);
+          liveCtx.scale(-1, 1);
+        }
+        liveCtx.drawImage(compositeSheetCanvas, sx, sy, CELL_W, CELL_H, 0, 0, CELL_W, CELL_H);
+        liveCtx.restore();
+
+        // Optional translucent pool water overlay when previewing swim row
+        if (state.anim === 'swim' && state.showWaterLine) {
+          liveCtx.fillStyle = 'rgba(56, 189, 248, 0.42)';
+          liveCtx.fillRect(0, 11, CELL_W, 5);
+          liveCtx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+          const waveShift = col === 0 ? 0 : 2;
+          for (let wx = waveShift; wx < CELL_W; wx += 4) {
+            liveCtx.fillRect(wx, 11, 2, 1);
+          }
+        }
+
+        metaAnim.textContent = `${state.anim} · f${col} (r${spec.row}c${col})${state.flipX ? ' · flipped' : ''}`;
+        metaFps.textContent = `${spec.fps} fps`;
+      }
+
+      // Build mix-and-match dropdowns + color pickers
+      const controlsGrid = document.getElementById('controlsGrid');
+      const selectRefs = {};
+      const colorRefs = {};
+
+      for (const layer of LAYERS_ORDER) {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'part-row';
+
+        const label = document.createElement('label');
+        label.textContent = layer.label;
+        rowEl.appendChild(label);
+
+        const sel = document.createElement('select');
+        if (layer.optional) {
+          const noneOpt = document.createElement('option');
+          noneOpt.value = 'none';
+          noneOpt.textContent = '(none)';
+          sel.appendChild(noneOpt);
+        }
+        for (const p of PARTS.filter(p => p.category === layer.key)) {
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = p.id;
+          sel.appendChild(opt);
+        }
+        sel.value = state.selected[layer.key];
+        sel.addEventListener('change', () => {
+          state.selected[layer.key] = sel.value;
+          rebuildCompositeSheet();
+        });
+        selectRefs[layer.key] = sel;
+        rowEl.appendChild(sel);
+
+        if (layer.tintable) {
+          const picker = document.createElement('input');
+          picker.type = 'color';
+          picker.value = state.colors[layer.key];
+          picker.title = `MULTIPLY tint for ${layer.label}`;
+          picker.addEventListener('input', () => {
+            state.colors[layer.key] = picker.value;
+            rebuildCompositeSheet();
+          });
+          colorRefs[layer.key] = picker;
+          rowEl.appendChild(picker);
+        } else {
+          const tag = document.createElement('span');
+          tag.className = 'no-tint-tag';
+          tag.textContent = 'FIXED';
+          rowEl.appendChild(tag);
+        }
+
+        controlsGrid.appendChild(rowEl);
+      }
+
+      // Animation controls
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnFlip = document.getElementById('btnFlip');
+      const btnWater = document.getElementById('btnWater');
+      const animButtons = Array.from(document.querySelectorAll('[data-anim]'));
+
+      btnPlayPause.addEventListener('click', () => {
+        state.playing = !state.playing;
+        btnPlayPause.textContent = state.playing ? '⏸ Pause' : '▶ Play';
+        btnPlayPause.classList.toggle('active', state.playing);
+      });
+
+      btnFlip.addEventListener('click', () => {
+        state.flipX = !state.flipX;
+        btnFlip.classList.toggle('active', state.flipX);
+        renderLiveFrame();
+      });
+
+      btnWater.classList.toggle('active', state.showWaterLine);
+      btnWater.addEventListener('click', () => {
+        state.showWaterLine = !state.showWaterLine;
+        btnWater.classList.toggle('active', state.showWaterLine);
+        renderLiveFrame();
+      });
+
+      for (const btn of animButtons) {
+        btn.addEventListener('click', () => {
+          state.anim = btn.dataset.anim;
+          state.frameIndex = 0;
+          state.frameAccum = 0;
+          animButtons.forEach(b => b.classList.toggle('active', b === btn));
+          renderLiveFrame();
+        });
+      }
+
+      // Curated Tiny Tower resident color palettes for Randomize
+      const SKIN_SWATCHES  = ['#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#8d5524'];
+      const HAIR_SWATCHES  = ['#2b1b17', '#5c3a21', '#d99b26', '#9a3412', '#64748b', '#ec4899', '#38bdf8'];
+      const TOP_SWATCHES   = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#38bdf8', '#6366f1', '#a855f7', '#ec4899'];
+      const BOT_SWATCHES   = ['#1e293b', '#334155', '#1d4ed8', '#3f6212', '#78350f', '#4c1d95'];
+      const ACC_SWATCHES   = ['#ef4444', '#f59e0b', '#10b981', '#2563eb', '#5c3a21', '#334155'];
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+      document.getElementById('btnRandomize').addEventListener('click', () => {
+        for (const layer of LAYERS_ORDER) {
+          const candidates = PARTS.filter(p => p.category === layer.key).map(p => p.id);
+          if (layer.optional) candidates.push('none', 'none');
+          state.selected[layer.key] = pick(candidates);
+          selectRefs[layer.key].value = state.selected[layer.key];
+        }
+        state.colors.body = pick(SKIN_SWATCHES);
+        state.colors.hair = pick(HAIR_SWATCHES);
+        state.colors.top = pick(TOP_SWATCHES);
+        state.colors.bottom = pick(BOT_SWATCHES);
+        state.colors.accessory = state.selected.accessory === 'acc_mustache'
+          ? state.colors.hair
+          : pick(ACC_SWATCHES);
+
+        for (const k of Object.keys(colorRefs)) {
+          colorRefs[k].value = state.colors[k];
+        }
+        rebuildCompositeSheet();
+      });
+
+      // =========================================================================
+      // 7. EXPORT PANEL: RAW 64x48 PREVIEW GRID + SINGLE PNG + FULL ZIP
+      // =========================================================================
+      const CATEGORIES = ['all', 'body', 'eyes', 'hair', 'top', 'bottom', 'accessory'];
+      const filterPills = document.getElementById('filterPills');
+      const sheetsGrid = document.getElementById('sheetsGrid');
+      const partCountEl = document.getElementById('partCount');
+
+      function buildCharacterConfigJson() {
+        const layers = {};
+        for (const cat of ['body', 'eyes', 'hair', 'top', 'bottom', 'accessory']) {
+          layers[cat] = PARTS
+            .filter(p => p.category === cat)
+            .map(p => ({ id: p.id, file: `${p.id}.png`, tintable: p.tintable }));
+        }
+        return JSON.stringify({
+          frameWidth: CELL_W,
+          frameHeight: CELL_H,
+          sheetWidth: SHEET_W,
+          sheetHeight: SHEET_H,
+          tintMode: 'MULTIPLY',
+          animations: ANIMATIONS,
+          layers,
+        }, null, 2);
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function canvasToBlob(canvas) {
+        return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      }
+
+      function renderExportGrid() {
+        const list = state.filterCategory === 'all'
+          ? PARTS
+          : PARTS.filter(p => p.category === state.filterCategory);
+
+        partCountEl.textContent = list.length;
+        sheetsGrid.innerHTML = '';
+
+        for (const part of list) {
+          const card = document.createElement('div');
+          card.className = 'sheet-card';
+
+          const head = document.createElement('div');
+          head.className = 'sheet-card-head';
+          head.innerHTML = `<span class="sheet-name">${part.id}.png</span><span class="sheet-cat">${part.category}</span>`;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'sheet-preview-wrap checker';
+          const previewCanvas = createSheetCanvas();
+          previewCanvas.className = 'pixelated';
+          previewCanvas.getContext('2d').drawImage(bakedSheets.get(part.id), 0, 0);
+          wrap.appendChild(previewCanvas);
+
+          const foot = document.createElement('div');
+          foot.className = 'sheet-card-foot';
+          const meta = document.createElement('span');
+          meta.className = 'sheet-meta';
+          meta.textContent = part.tintable ? '64×48 · MULTIPLY' : '64×48 · FIXED';
+
+          const dlBtn = document.createElement('button');
+          dlBtn.textContent = '⬇ PNG';
+          dlBtn.addEventListener('click', async () => {
+            const blob = await canvasToBlob(bakedSheets.get(part.id));
+            triggerDownload(blob, `${part.id}.png`);
+          });
+
+          foot.appendChild(meta);
+          foot.appendChild(dlBtn);
+          card.appendChild(head);
+          card.appendChild(wrap);
+          card.appendChild(foot);
+          sheetsGrid.appendChild(card);
+        }
+      }
+
+      for (const cat of CATEGORIES) {
+        const btn = document.createElement('button');
+        btn.textContent = cat === 'all' ? `All (${PARTS.length})` : cat;
+        btn.classList.toggle('active', cat === state.filterCategory);
+        btn.addEventListener('click', () => {
+          state.filterCategory = cat;
+          Array.from(filterPills.children).forEach(b => b.classList.toggle('active', b === btn));
+          renderExportGrid();
+        });
+        filterPills.appendChild(btn);
+      }
+
+      document.getElementById('btnDownloadJson').addEventListener('click', () => {
+        const blob = new Blob([buildCharacterConfigJson()], { type: 'application/json' });
+        triggerDownload(blob, 'character_config.json');
+      });
+
+      document.getElementById('btnDownloadZip').addEventListener('click', async () => {
+        if (typeof JSZip === 'undefined') {
+          alert('JSZip CDN failed to load. Please check your internet connection.');
+          return;
+        }
+        const btn = document.getElementById('btnDownloadZip');
+        const originalText = btn.textContent;
+        btn.textContent = '⏳ Packing ZIP...';
+        btn.disabled = true;
+        try {
+          const zip = new JSZip();
+          for (const part of PARTS) {
+            const blob = await canvasToBlob(bakedSheets.get(part.id));
+            zip.file(`${part.id}.png`, blob);
+          }
+          zip.file('character_config.json', buildCharacterConfigJson());
+          const archive = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(archive, 'character_forge_16x16_sheets.zip');
+        } finally {
+          btn.textContent = originalText;
+          btn.disabled = false;
+        }
+      });
+
+      // =========================================================================
+      // 8. DELTA-TIME ANIMATION LOOP
+      // =========================================================================
+      let lastTime = performance.now();
+      function tick(now) {
+        const dt = Math.min(0.1, (now - lastTime) / 1000);
+        lastTime = now;
+        if (state.playing) {
+          const spec = ANIMATIONS[state.anim];
+          if (spec.frameCount > 1) {
+            const frameDur = 1 / spec.fps;
+            state.frameAccum += dt;
+            if (state.frameAccum >= frameDur) {
+              state.frameAccum -= frameDur;
+              state.frameIndex = (state.frameIndex + 1) % spec.frameCount;
+              renderLiveFrame();
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+
+      rebuildCompositeSheet();
+      renderExportGrid();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

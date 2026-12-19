@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subway &amp; Stylized Metro Pixel Forge</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0c1018;
+      --panel: #151b29;
+      --panel-2: #1c2437;
+      --border: #2c3852;
+      --text: #e6edf7;
+      --muted: #8b9bb8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      display: grid;
+      place-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      font-size: 13px;
+      color: #f8fafc;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #27334d;
+      border-color: #465880;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: var(--accent-2);
+      border-color: #16a34a;
+      color: #052e16;
+    }
+
+    button.primary:hover { background: #4ade80; }
+
+    button.secondary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #eff6ff;
+    }
+
+    button.secondary:hover { background: #3b82f6; }
+
+    button.active {
+      background: var(--accent);
+      border-color: #7dd3fc;
+      color: #082f49;
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: #93c5fd;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .pixelated {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .checker {
+      background-color: #182030;
+      background-image:
+        linear-gradient(45deg, #222c42 25%, transparent 25%),
+        linear-gradient(-45deg, #222c42 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #222c42 75%),
+        linear-gradient(-45deg, transparent 75%, #222c42 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+    }
+
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stage-frame {
+      width: 100%;
+      overflow-x: auto;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      background: #090d14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    /* Native 240x84 underground cross-section zoomed strictly 4x = 960x336 */
+    #metroPreview {
+      width: 960px;
+      height: 336px;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .control-bar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .swatch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .swatch-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      display: inline-block;
+    }
+
+    input[type="color"] {
+      width: 38px;
+      height: 32px;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      background: #0f1522;
+      padding: 2px;
+      cursor: pointer;
+    }
+
+    .assets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 14px;
+    }
+
+    .asset-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .asset-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .asset-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .asset-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #0f172a;
+      color: #93c5fd;
+      border: 1px solid var(--border);
+    }
+
+    .thumb-wrap {
+      height: 124px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .asset-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .asset-meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .asset-foot button {
+      padding: 5px 10px;
+      font-size: 11.5px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">SUB</div>
+      <div>
+        <h1>Subway &amp; Stylized Metro Pixel Forge</h1>
+        <p>Tileable Underground Strata · Track &amp; Signals · Animated 4-Car Express Metro · FX &amp; Manifest ZIP</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btnDownloadManifest">📄 metro_manifest.json</button>
+      <button id="btnDownloadZip" class="primary">📦 Download All as ZIP</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LIVE 4x UNDERGROUND CROSS-SECTION PREVIEW -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Live Underground Station Preview (4× Zoom · 240×84px Native)</h2>
+        <span class="status-pill" id="trainStatusPill">STATE: APPROACHING · SIGNAL: GREEN</span>
+      </div>
+
+      <div class="stage-wrap">
+        <div class="stage-frame">
+          <canvas id="metroPreview" class="pixelated" width="240" height="84"></canvas>
+        </div>
+
+        <div class="control-bar">
+          <div class="control-group">
+            <span class="control-label">Ambient:</span>
+            <button id="btnAmbientMode">🌙 Night Ambient Mode</button>
+            <button id="btnTriggerArrival" class="secondary">🚆 Trigger Train Arrival</button>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Express Stripe:</span>
+            <button class="swatch-btn active" data-stripe="#2563EB">
+              <span class="swatch-dot" style="background:#2563EB"></span> Electric Blue
+            </button>
+            <button class="swatch-btn" data-stripe="#EF4444">
+              <span class="swatch-dot" style="background:#EF4444"></span> Metro Red
+            </button>
+            <input type="color" id="stripePicker" value="#2563EB" title="Custom Express Stripe Color" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPORTABLE PNG SPRITES GALLERY -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Generated Pixel Assets (8 Crisp PNG Sprites)</h2>
+        <span class="status-pill">Seamlessly Tileable · Nearest-Neighbor</span>
+      </div>
+      <div class="assets-grid" id="assetsGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. CANVAS & COLOR HELPERS
+      // =========================================================================
+      function makeCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        return c;
+      }
+
+      function rect(ctx, x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x | 0, y | 0, w | 0, h | 0);
+      }
+
+      function px(ctx, x, y, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x | 0, y | 0, 1, 1);
+      }
+
+      function shadeHex(hex, factor) {
+        const clean = hex.replace('#', '');
+        const r = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
+        const g = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
+        const b = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
+        return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+      }
+
+      // Deterministic periodic hash for seamless horizontal tiling modulo tileWidth
+      function hash2D(x, y, periodW = 48) {
+        const wx = ((x % periodW) + periodW) % periodW;
+        let h = (wx * 374761393 + y * 668265263) ^ 0x5bf03635;
+        h = Math.imul(h ^ (h >>> 13), 1274126177);
+        return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+      }
+
+      // =========================================================================
+      // 2. FOUNDATION PILLARS (pillar_tile.png, 48x16, seamlessly tileable X)
+      // =========================================================================
+      function generatePillarTile() {
+        const c = makeCanvas(48, 16);
+        const ctx = c.getContext('2d');
+
+        // Recessed dark concrete background (#2A2F3A)
+        rect(ctx, 0, 0, 48, 16, '#2A2F3A');
+        // Subtle recessed concrete shadow & vertical joint lines
+        rect(ctx, 0, 2, 48, 2, '#222731');
+        rect(ctx, 18, 2, 1, 14, '#232833');
+        rect(ctx, 42, 2, 1, 14, '#232833');
+
+        // Subtle horizontal utility pipes across background (seamless across 48px)
+        rect(ctx, 0, 6, 48, 2, '#394150');
+        rect(ctx, 0, 6, 48, 1, '#4C566A'); // pipe top sheen
+        rect(ctx, 0, 11, 48, 1, '#363E4D');
+        // Pipe mounting brackets
+        for (const bx of [14, 38]) {
+          rect(ctx, bx, 5, 2, 4, '#525E73');
+          px(ctx, bx, 10, '#4B5568');
+          px(ctx, bx, 12, '#4B5568');
+        }
+
+        // Dark steel ceiling beam (y=0..2) with rivet bolts every 8px
+        rect(ctx, 0, 0, 48, 3, '#3B4454');
+        rect(ctx, 0, 0, 48, 1, '#525F75'); // top flange highlight
+        rect(ctx, 0, 2, 48, 1, '#1B2029'); // girder bottom shadow
+        for (let rx = 2; rx < 48; rx += 8) {
+          px(ctx, rx, 1, '#64748B');
+        }
+
+        // Bottom foundation plinth line (y=15)
+        rect(ctx, 0, 15, 48, 1, '#1E232D');
+
+        // Bright terracotta/orange-red vertical structural columns (spaced every 24px -> seamless!)
+        for (const cx of [4, 28]) {
+          // Cast shadow on recessed wall
+          rect(ctx, cx + 5, 3, 2, 12, '#1D212B');
+          // Top steel collar bracket
+          rect(ctx, cx - 1, 2, 7, 2, '#475569');
+          rect(ctx, cx - 1, 2, 7, 1, '#64748B');
+          // Terracotta steel column body (#C85032), highlight (#E06D4F), shadow (#8F321C)
+          rect(ctx, cx, 4, 5, 11, '#C85032');
+          rect(ctx, cx, 4, 1, 11, '#E06D4F');     // left specular edge
+          rect(ctx, cx + 4, 4, 1, 11, '#8F321C'); // right deep shadow
+          // Subtle horizontal I-beam rib
+          rect(ctx, cx, 9, 5, 1, '#A63E24');
+          // Base plate
+          rect(ctx, cx - 1, 14, 7, 2, '#3B4454');
+          rect(ctx, cx - 1, 14, 7, 1, '#525F75');
+        }
+
+        return c;
+      }
+
+      // =========================================================================
+      // 3. SUBWAY TRACK TILE (track_tile.png, 48x20, seamlessly tileable X)
+      // =========================================================================
+      function generateTrackTile() {
+        const c = makeCanvas(48, 20);
+        const ctx = c.getContext('2d');
+
+        // Dark tunnel wall (#252A34) with horizontal brick/panel lines (y=0..12)
+        rect(ctx, 0, 0, 48, 13, '#252A34');
+        for (let y = 0; y < 13; y += 4) {
+          rect(ctx, 0, y, 48, 1, '#1D222B');
+          rect(ctx, 0, y + 1, 48, 1, '#2B313D');
+        }
+        // Staggered vertical mortar joints (period 12px -> divides 48 evenly)
+        for (let row = 0; row < 3; row++) {
+          const offset = (row % 2) * 6;
+          for (let x = offset; x < 48; x += 12) {
+            rect(ctx, x, row * 4 + 1, 1, 3, '#1E232D');
+          }
+        }
+        // Tunnel power conduit + warm recessed wall light fixture
+        rect(ctx, 0, 5, 48, 1, '#3B4354');
+        rect(ctx, 19, 1, 10, 2, '#333C4D');
+        rect(ctx, 20, 2, 8, 1, '#FEF08A'); // tunnel lamp strip
+
+        // Gravel ballast bed (y=13..19, dithered grays wrapping seamlessly mod 48)
+        const ballastPalette = ['#2B323D', '#374151', '#465061', '#525E70'];
+        for (let y = 13; y < 20; y++) {
+          for (let x = 0; x < 48; x++) {
+            const h = hash2D(x, y, 48);
+            const idx = Math.min(ballastPalette.length - 1, (h * ballastPalette.length) | 0);
+            px(ctx, x, y, ballastPalette[idx]);
+          }
+        }
+        // Subtle shadow right below tunnel wall
+        rect(ctx, 0, 13, 48, 1, '#1A1F28');
+
+        // Alternating dark concrete sleepers (#475569) every 6px (8 sleepers across 48px)
+        for (let sx = 1; sx < 48; sx += 6) {
+          rect(ctx, sx, 14, 3, 5, '#475569');
+          rect(ctx, sx, 14, 3, 1, '#64748B');     // top bevel
+          rect(ctx, sx + 2, 15, 1, 4, '#334155'); // side shadow
+        }
+
+        // Twin gleaming steel rails (#94A3B8 + #CBD5E1 highlight)
+        // Rear rail (y=14..15)
+        rect(ctx, 0, 14, 48, 1, '#CBD5E1');
+        rect(ctx, 0, 15, 48, 1, '#64748B');
+        // Front rail (y=17..18)
+        rect(ctx, 0, 17, 48, 1, '#E2E8F0'); // bright specular steel top
+        rect(ctx, 0, 18, 48, 1, '#94A3B8');
+        rect(ctx, 0, 19, 48, 1, '#1E242E'); // rail underside shadow
+
+        return c;
+      }
+
+      // =========================================================================
+      // 4. TRACK SIGNAL LIGHT (signal_light.png, 16x16 = 2 frames of 8x16)
+      // =========================================================================
+      function generateSignalLight() {
+        const c = makeCanvas(16, 16);
+        const ctx = c.getContext('2d');
+
+        for (let frame = 0; frame < 2; frame++) {
+          const ox = frame * 8;
+          const isGreen = frame === 0;
+          const mainCol = isGreen ? '#2ECC71' : '#E74C3C';
+          const coreCol = isGreen ? '#A7F3D0' : '#FECACA';
+          const glowCol = isGreen ? 'rgba(46, 204, 113, 0.38)' : 'rgba(231, 76, 60, 0.38)';
+
+          // Steel mast & base
+          rect(ctx, ox + 3, 8, 2, 8, '#475569');
+          px(ctx, ox + 3, 8, '#64748B');
+          rect(ctx, ox + 2, 14, 4, 2, '#334155');
+
+          // Signal housing box (x=2..5, y=2..8)
+          rect(ctx, ox + 2, 2, 4, 7, '#1E293B');
+          rect(ctx, ox + 1, 2, 6, 1, '#475569'); // top visor hood
+
+          // Active lamp + dim inactive lamp
+          const litY = isGreen ? 6 : 3;
+          const dimY = isGreen ? 3 : 6;
+          rect(ctx, ox + 3, dimY, 2, 2, '#0F172A');
+
+          // Subtle glow halo pixels around the active signal lens
+          rect(ctx, ox + 1, litY - 1, 6, 4, glowCol);
+          rect(ctx, ox + 3, litY, 2, 2, mainCol);
+          px(ctx, ox + 3, litY, coreCol); // bright crisp LED center pixel
+        }
+
+        return c;
+      }
+
+      // =========================================================================
+      // 5. UNDERGROUND SOIL STRATA (soil_tile.png, 48x48, seamlessly tileable X)
+      // =========================================================================
+      function generateSoilTile() {
+        const c = makeCanvas(48, 48);
+        const ctx = c.getContext('2d');
+
+        // 4x4 Bayer threshold matrix for crisp pixel-art dithering
+        const bayer4 = [
+          [ 0,  8,  2, 10],
+          [12,  4, 14,  6],
+          [ 3, 11,  1,  9],
+          [15,  7, 13,  5],
+        ];
+
+        for (let x = 0; x < 48; x++) {
+          const angle = (x / 48) * Math.PI * 2;
+          // Periodic wavy band boundaries (100% seamless at x=0 and x=47!)
+          const band1End = Math.round(14 + Math.sin(angle) * 2.2 + Math.cos(angle * 2) * 1.1);
+          const band2End = Math.round(29 + Math.cos(angle + 1.1) * 2.4 + Math.sin(angle * 3) * 1.0);
+
+          for (let y = 0; y < 48; y++) {
+            const h = hash2D(x, y, 48);
+            const bayerVal = bayer4[y & 3][x & 3] / 16;
+
+            if (y < 2) {
+              // Cast shadow under track ballast
+              px(ctx, x, y, y === 0 ? '#3E332B' : '#53453A');
+            } else if (y < band1End) {
+              // Band 1: Muted brown topsoil (#6E5D4F) with organic grit
+              if (h > 0.91) px(ctx, x, y, '#827061');
+              else if (h < 0.11) px(ctx, x, y, '#5E4E42');
+              else px(ctx, x, y, '#6E5D4F');
+            } else if (y < band2End) {
+              // Band 2: Wavy darker earth layer (#5A4B3E)
+              if (y === band1End) px(ctx, x, y, '#4A3D32'); // seam lip
+              else if (h > 0.92) px(ctx, x, y, '#6E5D4F');
+              else if (h < 0.12) px(ctx, x, y, '#493C31');
+              else px(ctx, x, y, '#5A4B3E');
+            } else {
+              // Band 3: Dithered dark pebble/bedrock gradient (#383029 -> #1E1A16)
+              const t = (y - band2End) / Math.max(1, 47 - band2End);
+              if (t < 0.38) {
+                const col = (t / 0.38) > bayerVal ? '#2E2721' : '#383029';
+                px(ctx, x, y, h > 0.93 ? '#4C4239' : col);
+              } else if (t < 0.74) {
+                const localT = (t - 0.38) / 0.36;
+                const col = localT > bayerVal ? '#241F1B' : '#2E2721';
+                px(ctx, x, y, h > 0.94 ? '#3F362E' : col);
+              } else {
+                const localT = (t - 0.74) / 0.26;
+                const col = localT > bayerVal ? '#1E1A16' : '#241F1B';
+                px(ctx, x, y, col);
+              }
+            }
+          }
+        }
+
+        // Embedded pixel pebbles/rocks inside strata (placed away from seam edge for clean wrap)
+        const pebbles = [
+          { x: 9,  y: 7,  w: 3, h: 2, hi: '#8C7A6B', sh: '#4E4136' },
+          { x: 31, y: 10, w: 2, h: 2, hi: '#857364', sh: '#4E4136' },
+          { x: 18, y: 20, w: 4, h: 2, hi: '#6D5C4E', sh: '#3D3229' },
+          { x: 39, y: 23, w: 3, h: 2, hi: '#6A594B', sh: '#3D3229' },
+          { x: 11, y: 36, w: 4, h: 3, hi: '#4A4037', sh: '#1C1814' },
+          { x: 29, y: 40, w: 5, h: 3, hi: '#3E352E', sh: '#181411' },
+        ];
+        for (const p of pebbles) {
+          rect(ctx, p.x, p.y, p.w, p.h, p.sh);
+          rect(ctx, p.x, p.y, p.w - 1, 1, p.hi);
+        }
+
+        return c;
+      }
+
+      // =========================================================================
+      // 6. STYLIZED 4-CAR METRO TRAIN SPRITES (96x16 = 2 frames of 48x16)
+      // =========================================================================
+      function drawDoorBay(ctx, x, doorsOpen, stripeColor, stripeShade) {
+        if (doorsOpen) {
+          // Warm lit cabin interior doorway + subtle waiting silhouette
+          rect(ctx, x, 4, 6, 9, '#FEF08A');
+          rect(ctx, x, 4, 6, 1, '#F59E0B'); // top frame
+          rect(ctx, x + 2, 6, 2, 2, '#64748B'); // passenger head
+          rect(ctx, x + 1, 8, 4, 5, '#475569'); // passenger torso
+          // Retracted door edges on sides
+          rect(ctx, x, 4, 1, 9, '#94A3B8');
+          rect(ctx, x + 5, 4, 1, 9, '#94A3B8');
+        } else {
+          // Closed sliding alloy doors with narrow vertical windows & center seam
+          rect(ctx, x, 4, 6, 9, '#CBD5E1');
+          rect(ctx, x + 1, 5, 1, 3, '#FDE68A');
+          rect(ctx, x + 4, 5, 1, 3, '#FDE68A');
+          rect(ctx, x, 9, 6, 2, stripeColor);
+          rect(ctx, x, 10, 6, 1, stripeShade);
+          rect(ctx, x + 2, 4, 1, 9, '#64748B'); // center seam
+          rect(ctx, x + 3, 4, 1, 9, '#94A3B8');
+        }
+      }
+
+      function drawPassengerWindow(ctx, x, y, w, hasPassenger) {
+        rect(ctx, x, y, w, 4, '#334155');       // dark window rubber frame
+        rect(ctx, x + 1, y + 1, w - 2, 2, '#FDE68A'); // warm cabin glow
+        px(ctx, x + 1, y + 1, '#FEF9C3');       // top specular glint
+        if (hasPassenger) {
+          px(ctx, x + 2, y + 1, '#475569');     // passenger head silhouette
+          rect(ctx, x + 1, y + 2, 3, 1, '#475569'); // shoulders
+        }
+      }
+
+      function drawBogies(ctx, ox, leftX, rightX) {
+        // Dark steel undercarriage skirt (y=13..15)
+        rect(ctx, ox + 3, 13, 41, 2, '#334155');
+        for (const bx of [leftX, rightX]) {
+          rect(ctx, ox + bx, 13, 10, 2, '#1E293B');
+          // Twin wheels touching y=15
+          rect(ctx, ox + bx + 1, 14, 2, 2, '#0F172A');
+          px(ctx, ox + bx + 1, 14, '#64748B');
+          rect(ctx, ox + bx + 7, 14, 2, 2, '#0F172A');
+          px(ctx, ox + bx + 7, 14, '#64748B');
+          // Suspension spring bar
+          rect(ctx, ox + bx + 3, 14, 4, 1, '#475569');
+        }
+      }
+
+      /** Lead/Tail Car (train_head.png, 96x16 = Frame 0 Closed / Frame 1 Open). Nose faces right. */
+      function generateTrainHead(stripeColor) {
+        const c = makeCanvas(96, 16);
+        const ctx = c.getContext('2d');
+        const stripeShade = shadeHex(stripeColor, 0.72);
+
+        for (let frame = 0; frame < 2; frame++) {
+          const ox = frame * 48;
+          const doorsOpen = frame === 1;
+
+          // Left 2px rubber gangway connector (#1E293B) coupling to middle car
+          rect(ctx, ox, 3, 2, 10, '#1E293B');
+          rect(ctx, ox + 1, 4, 1, 8, '#334155');
+
+          // Sleek rounded silver-alloy body (#E2E8F0) & roof (#94A3B8)
+          rect(ctx, ox + 2, 1, 40, 2, '#94A3B8'); // roof
+          rect(ctx, ox + 10, 0, 14, 1, '#64748B'); // roof HVAC pod
+          rect(ctx, ox + 2, 3, 42, 10, '#E2E8F0'); // main body
+          rect(ctx, ox + 2, 3, 41, 1, '#F8FAFC');  // upper alloy sheen
+          // Aerodynamic sloped nose on right (x=42..47)
+          rect(ctx, ox + 42, 2, 2, 1, '#94A3B8');
+          rect(ctx, ox + 44, 4, 2, 9, '#E2E8F0');
+          rect(ctx, ox + 46, 6, 1, 7, '#CBD5E1');
+          rect(ctx, ox + 47, 8, 1, 4, '#94A3B8');
+
+          // Bold horizontal express stripe across middle (y=9..10)
+          rect(ctx, ox + 2, 9, 44, 2, stripeColor);
+          rect(ctx, ox + 2, 10, 44, 1, stripeShade);
+
+          // Driver cockpit dark wraparound windshield
+          rect(ctx, ox + 40, 4, 5, 4, '#1E293B');
+          rect(ctx, ox + 41, 4, 3, 3, '#38BDF8');
+          px(ctx, ox + 41, 4, '#E0F2FE'); // cockpit glare
+
+          // Bright white twin headlights (#FFFFFF) on nose + red tail light (#FF3B30) on rear
+          rect(ctx, ox + 45, 9, 2, 1, '#FFFFFF');
+          rect(ctx, ox + 45, 11, 2, 1, '#FFFFFF');
+          rect(ctx, ox + 2, 11, 2, 1, '#FF3B30');
+
+          // Glowing passenger windows with subtle silhouettes (#475569)
+          drawPassengerWindow(ctx, ox + 4, 4, 7, true);
+          drawPassengerWindow(ctx, ox + 20, 4, 8, true);
+          drawPassengerWindow(ctx, ox + 30, 4, 7, false);
+
+          // Sliding passenger door bay (x=12..17)
+          drawDoorBay(ctx, ox + 12, doorsOpen, stripeColor, stripeShade);
+
+          // Lower alloy trim & undercarriage bogies
+          rect(ctx, ox + 2, 12, 44, 1, '#94A3B8');
+          drawBogies(ctx, ox, 6, 31);
+        }
+
+        return c;
+      }
+
+      /** Middle Car (train_mid.png, 96x16 = Frame 0 Closed / Frame 1 Open). */
+      function generateTrainMid(stripeColor) {
+        const c = makeCanvas(96, 16);
+        const ctx = c.getContext('2d');
+        const stripeShade = shadeHex(stripeColor, 0.72);
+
+        for (let frame = 0; frame < 2; frame++) {
+          const ox = frame * 48;
+          const doorsOpen = frame === 1;
+
+          // 2px dark rubber connector gangways (#1E293B) on both ends
+          rect(ctx, ox, 3, 2, 10, '#1E293B');
+          rect(ctx, ox + 46, 3, 2, 10, '#1E293B');
+
+          // Roof + AC unit + silver-alloy body
+          rect(ctx, ox + 2, 1, 44, 2, '#94A3B8');
+          rect(ctx, ox + 15, 0, 18, 1, '#64748B');
+          rect(ctx, ox + 2, 3, 44, 10, '#E2E8F0');
+          rect(ctx, ox + 2, 3, 44, 1, '#F8FAFC');
+
+          // Bold horizontal express stripe
+          rect(ctx, ox + 2, 9, 44, 2, stripeColor);
+          rect(ctx, ox + 2, 10, 44, 1, stripeShade);
+
+          // Windows & two sliding doors
+          drawPassengerWindow(ctx, ox + 4, 4, 7, true);
+          drawDoorBay(ctx, ox + 12, doorsOpen, stripeColor, stripeShade);
+          drawPassengerWindow(ctx, ox + 19, 4, 10, true);
+          drawDoorBay(ctx, ox + 30, doorsOpen, stripeColor, stripeShade);
+          drawPassengerWindow(ctx, ox + 37, 4, 7, false);
+
+          rect(ctx, ox + 2, 12, 44, 1, '#94A3B8');
+          drawBogies(ctx, ox, 6, 32);
+        }
+
+        return c;
+      }
+
+      // =========================================================================
+      // 7. FX SPRITES (train_headlight_cone.png 48x16 & brake_sparks.png 24x8)
+      // =========================================================================
+      function generateHeadlightCone() {
+        const c = makeCanvas(48, 16);
+        const ctx = c.getContext('2d');
+        // Pixel-stepped warm-white triangular light cone fading cleanly from 45% alpha -> 0%
+        for (let x = 0; x < 48; x++) {
+          const t = x / 47;
+          const halfH = 1.6 + t * 6.4;
+          const topY = Math.max(0, Math.floor(8 - halfH));
+          const botY = Math.min(15, Math.ceil(8 + halfH));
+          // Quantize alpha in crisp pixel steps for authentic retro look
+          const stepAlpha = Math.max(0, Math.round((1 - t) * 9) / 9) * 0.45;
+          if (stepAlpha <= 0.005) continue;
+          for (let y = topY; y <= botY; y++) {
+            const edgeDist = Math.abs(y - 8) / Math.max(1, halfH);
+            const a = stepAlpha * (edgeDist > 0.78 ? 0.55 : 1.0);
+            ctx.fillStyle = `rgba(255, 250, 224, ${a.toFixed(3)})`;
+            ctx.fillRect(x, y, 1, 1);
+          }
+        }
+        return c;
+      }
+
+      function generateBrakeSparks() {
+        const c = makeCanvas(24, 8);
+        const ctx = c.getContext('2d');
+        const frames = [
+          [
+            '........',
+            '....C...',
+            '..Y.....',
+            '.....W..',
+            '.Y..Y...',
+            '...W..C.',
+            '..Y.W...',
+            '........',
+          ],
+          [
+            '..C.....',
+            '.....Y..',
+            '.W......',
+            '...C..Y.',
+            '....W...',
+            '.Y...Y..',
+            '...W....',
+            '........',
+          ],
+          [
+            '.....C..',
+            '..Y.....',
+            '....W...',
+            '.C....Y.',
+            '...Y....',
+            '..W..C..',
+            '....Y...',
+            '........',
+          ],
+        ];
+        const pal = {
+          'W': '#FFFFFF',
+          'Y': '#FDE047',
+          'C': '#38BDF8',
+        };
+        frames.forEach((mat, fi) => {
+          const ox = fi * 8;
+          for (let y = 0; y < 8; y++) {
+            for (let x = 0; x < 8; x++) {
+              const col = pal[mat[y][x]];
+              if (col) px(ctx, ox + x, y, col);
+            }
+          }
+        });
+        return c;
+      }
+
+      // =========================================================================
+      // 8. ASSET REGISTRY & MANIFEST
+      // =========================================================================
+      const state = {
+        stripeColor: '#2563EB',
+        nightMode: true,
+      };
+
+      const assets = {
+        pillar_tile:          generatePillarTile(),
+        track_tile:           generateTrackTile(),
+        signal_light:         generateSignalLight(),
+        soil_tile:            generateSoilTile(),
+        train_head:           generateTrainHead(state.stripeColor),
+        train_mid:            generateTrainMid(state.stripeColor),
+        train_headlight_cone: generateHeadlightCone(),
+        brake_sparks:         generateBrakeSparks(),
+      };
+
+      const ASSET_META = [
+        { key: 'pillar_tile',          file: 'pillar_tile.png',          tag: 'TILEABLE X',  info: '48×16 · Pillars' },
+        { key: 'track_tile',           file: 'track_tile.png',           tag: 'TILEABLE X',  info: '48×20 · Track' },
+        { key: 'signal_light',         file: 'signal_light.png',         tag: '2 FRAMES',    info: '16×16 (8×16×2)' },
+        { key: 'soil_tile',            file: 'soil_tile.png',            tag: 'TILEABLE X',  info: '48×48 · Strata' },
+        { key: 'train_head',           file: 'train_head.png',           tag: '2 FRAMES',    info: '96×16 (48×16×2)' },
+        { key: 'train_mid',            file: 'train_mid.png',            tag: '2 FRAMES',    info: '96×16 (48×16×2)' },
+        { key: 'train_headlight_cone', file: 'train_headlight_cone.png', tag: 'FX BEAM',     info: '48×16 · Alpha' },
+        { key: 'brake_sparks',         file: 'brake_sparks.png',         tag: '3 FRAMES',    info: '24×8 (8×8×3)' },
+      ];
+
+      function buildMetroManifest() {
+        return JSON.stringify({
+          version: 1,
+          expressStripeColor: state.stripeColor,
+          tileWidth: 48,
+          layers: {
+            pillars: { file: 'pillar_tile.png', width: 48, height: 16, tileableX: true },
+            track:   { file: 'track_tile.png',  width: 48, height: 20, tileableX: true },
+            soil:    { file: 'soil_tile.png',   width: 48, height: 48, tileableX: true },
+          },
+          props: {
+            signalLight: {
+              file: 'signal_light.png',
+              frameWidth: 8,
+              frameHeight: 16,
+              frames: { green: 0, red: 1 },
+            },
+          },
+          train: {
+            cars: 4,
+            composition: ['train_head_flipped', 'train_mid', 'train_mid', 'train_head'],
+            head: { file: 'train_head.png', frameWidth: 48, frameHeight: 16, frames: { doorsClosed: 0, doorsOpen: 1 } },
+            mid:  { file: 'train_mid.png',  frameWidth: 48, frameHeight: 16, frames: { doorsClosed: 0, doorsOpen: 1 } },
+            fx: {
+              headlightCone: { file: 'train_headlight_cone.png', width: 48, height: 16 },
+              brakeSparks:   { file: 'brake_sparks.png', frameWidth: 8, frameHeight: 8, frames: 3, fps: 14 },
+            },
+          },
+        }, null, 2);
+      }
+
+      // =========================================================================
+      // 9. LIVE ANIMATED 4-CAR METRO STATION SIMULATION (240x84 @ 4x = 960x336)
+      // =========================================================================
+      const previewCanvas = document.getElementById('metroPreview');
+      const pctx = previewCanvas.getContext('2d');
+      pctx.imageSmoothingEnabled = false;
+      const statusPill = document.getElementById('trainStatusPill');
+
+      const SCENE_W = 240; // 5 tiles x 48px
+      const PILLAR_Y = 0;  // 0..15 (16px)
+      const TRACK_Y  = 16; // 16..35 (20px)
+      const SOIL_Y   = 36; // 36..83 (48px)
+
+      const CAR_W = 48;
+      const TRAIN_LEN = CAR_W * 4; // 192px (4 cars)
+      const STATION_STOP_X = (SCENE_W - TRAIN_LEN) / 2; // 24px (perfectly centered in 240px!)
+
+      const train = {
+        phase: 'APPROACHING', // APPROACHING -> BOARDING -> DEPARTING -> WAITING
+        x: -TRAIN_LEN - 24,
+        vx: 118,
+        timer: 0,
+        doorsOpen: false,
+        signalRed: false,
+        braking: false,
+        sparkClock: 0,
+      };
+
+      function triggerTrainArrival() {
+        train.phase = 'APPROACHING';
+        train.x = -TRAIN_LEN - 20;
+        train.vx = 122;
+        train.timer = 0;
+        train.doorsOpen = false;
+        train.signalRed = false;
+        train.braking = false;
+      }
+
+      function updateTrain(dt) {
+        train.sparkClock += dt;
+
+        if (train.phase === 'APPROACHING') {
+          const dist = STATION_STOP_X - train.x;
+          // Smooth exponential deceleration curve when entering the station
+          if (dist < 115) {
+            train.braking = dist > 2;
+            train.vx = Math.max(12, dist * 1.12);
+          } else {
+            train.braking = false;
+            train.vx = 122;
+          }
+          train.x += train.vx * dt;
+          if (train.x >= STATION_STOP_X) {
+            train.x = STATION_STOP_X;
+            train.vx = 0;
+            train.braking = false;
+            train.doorsOpen = true;
+            train.signalRed = false;
+            train.timer = 2.5;      // Doors stay open for exactly 2.5 seconds
+            train.phase = 'BOARDING';
+          }
+        } else if (train.phase === 'BOARDING') {
+          train.timer -= dt;
+          if (train.timer <= 0) {
+            train.signalRed = true; // Switch signal Green -> Red, close doors, and depart
+            train.doorsOpen = false;
+            train.phase = 'DEPARTING';
+            train.vx = 6;
+          }
+        } else if (train.phase === 'DEPARTING') {
+          train.vx = Math.min(145, train.vx + 72 * dt);
+          train.x += train.vx * dt;
+          if (train.x > SCENE_W + 30) {
+            train.phase = 'WAITING';
+            train.timer = 1.6;
+          }
+        } else if (train.phase === 'WAITING') {
+          train.timer -= dt;
+          if (train.timer <= 0) {
+            triggerTrainArrival();
+          }
+        }
+
+        const sigText = train.signalRed ? 'RED' : 'GREEN';
+        const doorText = train.doorsOpen ? ' · DOORS OPEN' : train.braking ? ' · BRAKING' : '';
+        statusPill.textContent = `STATE: ${train.phase}${doorText} · SIGNAL: ${sigText}`;
+      }
+
+      function renderScene() {
+        pctx.clearRect(0, 0, SCENE_W, 84);
+
+        // 1. Tile Foundation Pillars (y=0..15), Subway Track (y=16..35), Soil Strata (y=36..83)
+        for (let tx = 0; tx < SCENE_W; tx += 48) {
+          pctx.drawImage(assets.pillar_tile, tx, PILLAR_Y);
+          pctx.drawImage(assets.track_tile, tx, TRACK_Y);
+          pctx.drawImage(assets.soil_tile, tx, SOIL_Y);
+        }
+
+        // 2. Track Signal Lights on both ends of station platform
+        const sigFrame = train.signalRed ? 1 : 0;
+        for (const sx of [12, 220]) {
+          pctx.drawImage(assets.signal_light, sigFrame * 8, 0, 8, 16, sx, TRACK_Y + 2, 8, 16);
+        }
+
+        // 3. Draw 4-car Express Metro Train on rails (wheels aligned on front rail y=34)
+        const trainY = TRACK_Y + 3; // y=19..34 -> wheels touch track rail cleanly!
+        const doorFrame = train.doorsOpen ? 1 : 0;
+        const srcX = doorFrame * CAR_W;
+        const tx = Math.round(train.x);
+
+        // Headlight cone projecting ahead of lead car
+        pctx.save();
+        pctx.globalCompositeOperation = 'lighter';
+        pctx.globalAlpha = state.nightMode ? 1.0 : 0.55;
+        pctx.drawImage(assets.train_headlight_cone, tx + TRAIN_LEN - 2, trainY + 2);
+        pctx.restore();
+
+        // Car 0 (Tail car = horizontally flipped train_head)
+        pctx.save();
+        pctx.translate(tx + CAR_W, trainY);
+        pctx.scale(-1, 1);
+        pctx.drawImage(assets.train_head, srcX, 0, CAR_W, 16, 0, 0, CAR_W, 16);
+        pctx.restore();
+
+        // Car 1 & Car 2 (Middle cars)
+        pctx.drawImage(assets.train_mid, srcX, 0, CAR_W, 16, tx + CAR_W, trainY, CAR_W, 16);
+        pctx.drawImage(assets.train_mid, srcX, 0, CAR_W, 16, tx + CAR_W * 2, trainY, CAR_W, 16);
+
+        // Car 3 (Lead car)
+        pctx.drawImage(assets.train_head, srcX, 0, CAR_W, 16, tx + CAR_W * 3, trainY, CAR_W, 16);
+
+        // 4. Wheel Brake Sparks while decelerating into station
+        if (train.braking) {
+          const sparkF = ((train.sparkClock * 16) | 0) % 3;
+          pctx.save();
+          pctx.globalCompositeOperation = 'lighter';
+          for (const offset of [10, 56, 104, 152, 178]) {
+            pctx.drawImage(assets.brake_sparks, sparkF * 8, 0, 8, 8, tx + offset, trainY + 10, 8, 8);
+          }
+          pctx.restore();
+        }
+
+        // 5. Day / Night Ambient Lighting Pass
+        if (state.nightMode) {
+          pctx.fillStyle = 'rgba(7, 11, 24, 0.28)';
+          pctx.fillRect(0, 0, SCENE_W, 36);
+        } else {
+          pctx.fillStyle = 'rgba(255, 248, 225, 0.08)';
+          pctx.fillRect(0, 0, SCENE_W, 36);
+        }
+      }
+
+      // =========================================================================
+      // 10. EXPORT GALLERY, STRIPE COLOR PICKER & JSZIP PACKAGER
+      // =========================================================================
+      const assetsGrid = document.getElementById('assetsGrid');
+      const stripePicker = document.getElementById('stripePicker');
+      const swatchBtns = Array.from(document.querySelectorAll('[data-stripe]'));
+      const btnAmbientMode = document.getElementById('btnAmbientMode');
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function canvasToBlob(canvas) {
+        return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      }
+
+      function renderExportCards() {
+        assetsGrid.innerHTML = '';
+        for (const item of ASSET_META) {
+          const src = assets[item.key];
+          const card = document.createElement('div');
+          card.className = 'asset-card';
+
+          const head = document.createElement('div');
+          head.className = 'asset-head';
+          head.innerHTML = `<span class="asset-name">${item.file}</span><span class="asset-tag">${item.tag}</span>`;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'thumb-wrap checker';
+          const thumb = makeCanvas(src.width, src.height);
+          thumb.className = 'pixelated';
+          thumb.getContext('2d').drawImage(src, 0, 0);
+
+          const scale = src.width <= 24 ? 5 : src.width <= 48 ? (src.height >= 48 ? 2 : 4) : 2;
+          thumb.style.width = `${src.width * scale}px`;
+          thumb.style.height = `${src.height * scale}px`;
+          wrap.appendChild(thumb);
+
+          const foot = document.createElement('div');
+          foot.className = 'asset-foot';
+          const meta = document.createElement('span');
+          meta.className = 'asset-meta';
+          meta.textContent = item.info;
+
+          const dlBtn = document.createElement('button');
+          dlBtn.textContent = '⬇ PNG';
+          dlBtn.addEventListener('click', async () => {
+            const blob = await canvasToBlob(assets[item.key]);
+            triggerDownload(blob, item.file);
+          });
+
+          foot.appendChild(meta);
+          foot.appendChild(dlBtn);
+          card.appendChild(head);
+          card.appendChild(wrap);
+          card.appendChild(foot);
+          assetsGrid.appendChild(card);
+        }
+      }
+
+      function setExpressStripeColor(hex) {
+        state.stripeColor = hex.toUpperCase();
+        stripePicker.value = state.stripeColor;
+        swatchBtns.forEach(b => b.classList.toggle('active', b.dataset.stripe.toUpperCase() === state.stripeColor));
+        assets.train_head = generateTrainHead(state.stripeColor);
+        assets.train_mid = generateTrainMid(state.stripeColor);
+        renderExportCards();
+      }
+
+      for (const btn of swatchBtns) {
+        btn.addEventListener('click', () => setExpressStripeColor(btn.dataset.stripe));
+      }
+      stripePicker.addEventListener('input', () => setExpressStripeColor(stripePicker.value));
+
+      function updateAmbientBtn() {
+        btnAmbientMode.textContent = state.nightMode ? '🌙 Night Ambient Mode' : '☀️ Day Ambient Mode';
+        btnAmbientMode.classList.toggle('active', state.nightMode);
+      }
+      updateAmbientBtn();
+      btnAmbientMode.addEventListener('click', () => {
+        state.nightMode = !state.nightMode;
+        updateAmbientBtn();
+      });
+
+      document.getElementById('btnTriggerArrival').addEventListener('click', triggerTrainArrival);
+
+      document.getElementById('btnDownloadManifest').addEventListener('click', () => {
+        const blob = new Blob([buildMetroManifest()], { type: 'application/json' });
+        triggerDownload(blob, 'metro_manifest.json');
+      });
+
+      document.getElementById('btnDownloadZip').addEventListener('click', async () => {
+        if (typeof JSZip === 'undefined') {
+          alert('JSZip CDN failed to load. Please check your internet connection.');
+          return;
+        }
+        const btn = document.getElementById('btnDownloadZip');
+        const old = btn.textContent;
+        btn.textContent = '⏳ Packing ZIP...';
+        btn.disabled = true;
+        try {
+          const zip = new JSZip();
+          for (const item of ASSET_META) {
+            const blob = await canvasToBlob(assets[item.key]);
+            zip.file(item.file, blob);
+          }
+          zip.file('metro_manifest.json', buildMetroManifest());
+          const archive = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(archive, 'subway_metro_pixel_forge.zip');
+        } finally {
+          btn.textContent = old;
+          btn.disabled = false;
+        }
+      });
+
+      // =========================================================================
+      // 11. MAIN ANIMATION LOOP
+      // =========================================================================
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        updateTrain(dt);
+        renderScene();
+        requestAnimationFrame(loop);
+      }
+
+      renderExportCards();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

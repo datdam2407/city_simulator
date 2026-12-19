@@ -1,0 +1,2008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Line Metro &amp; Sky-Train Pixel Forge</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg-0: #090d16;
+      --bg-1: #0f172a;
+      --bg-2: #1e293b;
+      --bg-3: #283548;
+      --border: #334155;
+      --border-hi: #475569;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --green: #22c55e;
+      --green-dark: #15803d;
+      --amber: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.12), transparent 38%),
+        radial-gradient(circle at 85% 10%, rgba(74, 222, 128, 0.1), transparent 36%),
+        var(--bg-0);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      line-height: 1.45;
+      padding: 20px;
+    }
+
+    .shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Header */
+    header {
+      background: linear-gradient(180deg, #162033 0%, #0f172a 100%);
+      border: 1px solid var(--border);
+      border-top-color: #475569;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .brand-tag .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      background: #4ade80;
+      box-shadow: 0 0 8px #4ade80;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.02em;
+      color: #fff;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-hi);
+      background: linear-gradient(180deg, #273549 0%, #1e293b 100%);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: transform 0.08s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 0 #090d16;
+      user-select: none;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, #2f4059 0%, #243247 100%);
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 0 #090d16;
+    }
+
+    .btn.active {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, #0c4a6e 0%, #082f49 100%);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45), 0 0 14px var(--accent-glow), 0 3px 0 #061b2c;
+      color: #e0f2fe;
+    }
+
+    .btn-primary {
+      border-color: #4ade80;
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      color: #052e16;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 0 var(--green-dark), 0 8px 20px rgba(34, 197, 94, 0.25);
+      padding: 10px 18px;
+      font-size: 13px;
+    }
+
+    .btn-primary:hover {
+      border-color: #86efac;
+      background: linear-gradient(180deg, #34d399 0%, #22c55e 100%);
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 0 var(--green-dark);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Panel */
+    .panel {
+      background: linear-gradient(180deg, #131d30 0%, #0e1626 100%);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+    }
+
+    .panel-header {
+      padding: 12px 16px;
+      background: rgba(30, 41, 59, 0.65);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+
+    .badge.green {
+      background: rgba(74, 222, 128, 0.16);
+      border-color: rgba(74, 222, 128, 0.45);
+      color: #86efac;
+    }
+
+    /* Live Preview Stage */
+    .stage-wrap {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(30, 41, 59, 0.45), rgba(9, 13, 22, 0.92));
+    }
+
+    .canvas-frame {
+      position: relative;
+      border: 2px solid #334155;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      max-width: 100%;
+      overflow-x: auto;
+      background: #090d16;
+    }
+
+    canvas.pixel {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .controls-bar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .group-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-right: 4px;
+      font-weight: 700;
+    }
+
+    .telemetry {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 4px;
+    }
+
+    .telemetry strong {
+      color: #e2e8f0;
+    }
+
+    /* Sprite Catalog Sections */
+    .catalog-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .livery-block {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .livery-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px dashed rgba(71, 85, 105, 0.6);
+      padding-bottom: 10px;
+    }
+
+    .livery-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .palette-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .sprite-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .sprite-card {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sprite-card.wide {
+      grid-column: 1 / -1;
+    }
+
+    .sprite-preview {
+      min-height: 76px;
+      border-radius: 6px;
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      overflow-x: auto;
+      background-image:
+        linear-gradient(45deg, #162033 25%, transparent 25%),
+        linear-gradient(-45deg, #162033 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #162033 75%),
+        linear-gradient(-45deg, transparent 75%, #162033 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #0d1524;
+    }
+
+    .sprite-preview.night-bg {
+      background: linear-gradient(180deg, #171c33 0%, #242445 65%, #111827 100%);
+    }
+
+    .sprite-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sprite-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      word-break: break-all;
+    }
+
+    .sprite-dims {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: #e0f2fe;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 4px 0 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-tag">
+          <span class="dot"></span>
+          <span>2D Skyscraper Sim Transit Forge &bull; Crisp Nearest-Neighbor Pixel Art</span>
+        </div>
+        <h1>Multi-Line Metro &amp; Sky-Train Pixel Forge</h1>
+        <p class="subtitle">4-Car Underground Metro (4 Liveries &times; Closed/Open Frames) &bull; Light-Green Viaduct Sky-Train (36&times;8) &bull; Volumetric Headlight Cone (48&times;16)</p>
+      </div>
+      <div class="control-group">
+        <button id="btn-download-zip" class="btn btn-primary" title="Export all PNGs organized by folder into a single ZIP archive">
+          &#128230; Download All as ZIP
+        </button>
+      </div>
+    </header>
+
+    <!-- Live Animated Preview -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>Live Dual-Level Transit Preview</span>
+          <span class="badge" id="zoom-badge">4&times; Pixel Zoom</span>
+          <span class="badge green" id="phase-badge">APPROACHING</span>
+        </div>
+        <div class="control-group">
+          <span class="group-label">Time</span>
+          <button class="btn btn-sm time-btn" data-time="day">Day</button>
+          <button class="btn btn-sm time-btn active" data-time="dusk">Dusk</button>
+          <button class="btn btn-sm time-btn" data-time="night">Night</button>
+          <span class="group-label" style="margin-left:6px;">Zoom</span>
+          <button class="btn btn-sm zoom-btn" data-zoom="3">3&times;</button>
+          <button class="btn btn-sm zoom-btn active" data-zoom="4">4&times;</button>
+          <button class="btn btn-sm zoom-btn" data-zoom="5">5&times;</button>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <div class="canvas-frame">
+          <canvas id="preview-canvas" class="pixel"></canvas>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <span class="group-label">Metro Livery</span>
+            <button class="btn livery-btn active" data-livery="red">
+              <span class="swatch" style="background:#DC2626"></span> Express Red
+            </button>
+            <button class="btn livery-btn" data-livery="black">
+              <span class="swatch" style="background:#1E293B; border-color:#CBD5E1"></span> Stealth Black
+            </button>
+            <button class="btn livery-btn" data-livery="yellow">
+              <span class="swatch" style="background:#FACC15"></span> Gold / Yellow
+            </button>
+            <button class="btn livery-btn" data-livery="brown">
+              <span class="swatch" style="background:#78350F; border-color:#FEF3C7"></span> Heritage Brown
+            </button>
+            <button class="btn btn-sm" id="btn-auto-cycle" title="Automatically switch to next livery on every departure">
+              &#128256; Auto-Schedule: OFF
+            </button>
+          </div>
+
+          <div class="control-group">
+            <button class="btn btn-sm" id="btn-trigger-arrive">&#9198; Replay Arrival</button>
+            <button class="btn btn-sm" id="btn-toggle-doors">&#128682; Hold Doors</button>
+            <button class="btn btn-sm" id="btn-pause">&#9208; Pause</button>
+          </div>
+        </div>
+
+        <div class="telemetry">
+          <span>Active Line: <strong id="tel-line">Express Red (metro_red)</strong></span>
+          <span>Metro Doors: <strong id="tel-doors">CLOSED</strong></span>
+          <span>Sky-Train: <strong style="color:#86EFAC">Light Green Viaduct (36&times;8)</strong></span>
+          <span>ZIP Folders: <strong>metro_red/ &bull; metro_black/ &bull; metro_yellow/ &bull; metro_brown/ &bull; sky_train/ &bull; fx/</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sky-Train & FX Showcase -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>Elevated Sky-Train &amp; Lighting / FX Sprites</span>
+          <span class="badge green">sky_train/ &amp; fx/</span>
+        </div>
+        <span class="subtitle">Click any card's PNG button for single-file export</span>
+      </div>
+      <div class="catalog-body" id="special-catalog"></div>
+    </section>
+
+    <!-- 4 Metro Liveries Showcase -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>Underground Metro 4-Car Consists (4 Liveries)</span>
+          <span class="badge">48&times;16 Cars &bull; 96&times;16 2-Frame Sheets &bull; 198&times;16 Full Consists</span>
+        </div>
+        <span class="subtitle">Doors Closed (Frame 0) + Doors Open (Frame 1) + Mirrored Tail Car</span>
+      </div>
+      <div class="catalog-body" id="metro-catalog"></div>
+    </section>
+
+    <footer>
+      Multi-Line Metro &amp; Sky-Train Pixel Forge &mdash; 100% Procedural Canvas2D Pixel Art &bull; Zero External Image Assets
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // 1. LIVERY DEFINITIONS (Strict Hex Palette Specification)
+    // =========================================================================
+    const LIVERIES = [
+      {
+        id: "red",
+        folder: "metro_red",
+        name: "Express Red",
+        tag: "Line 1 — Rapid Express",
+        palette: {
+          roofBase: "#334155",
+          roofHi: "#475569",
+          roofDark: "#1E293B",
+          upperBand: "#F1F5F9",
+          upperShade: "#CBD5E1",
+          bodyMain: "#DC2626",
+          bodyHi: "#EF4444",
+          bodyDark: "#991B1B",
+          trimStripe: "#FFFFFF",
+          trimAccent: "#FCA5A5",
+          skirt: "#1E293B",
+          skirtDark: "#0F172A",
+          doorFrame: "#E2E8F0",
+          doorPanel: "#DC2626",
+          doorInnerEdge: "#F8FAFC",
+          noseCowl: "#DC2626",
+          noseCowlHi: "#EF4444",
+          destLed: "#38BDF8"
+        },
+        swatches: ["#DC2626", "#334155", "#FFFFFF", "#FDE68A"]
+      },
+      {
+        id: "black",
+        folder: "metro_black",
+        name: "Stealth Black",
+        tag: "Line 2 — Night Express",
+        palette: {
+          roofBase: "#0F172A",
+          roofHi: "#334155",
+          roofDark: "#020617",
+          upperBand: "#1E293B",
+          upperShade: "#0F172A",
+          bodyMain: "#1E293B",
+          bodyHi: "#334155",
+          bodyDark: "#0F172A",
+          trimStripe: "#CBD5E1",
+          trimAccent: "#F8FAFC",
+          skirt: "#090D16",
+          skirtDark: "#020617",
+          doorFrame: "#F59E0B",       // Bright amber door edges
+          doorPanel: "#1E293B",
+          doorInnerEdge: "#FBBF24",
+          noseCowl: "#1E293B",
+          noseCowlHi: "#475569",
+          destLed: "#F59E0B"
+        },
+        swatches: ["#1E293B", "#CBD5E1", "#F59E0B", "#FDE68A"]
+      },
+      {
+        id: "yellow",
+        folder: "metro_yellow",
+        name: "Gold / Yellow Line",
+        tag: "Line 3 — Downtown Circle",
+        palette: {
+          roofBase: "#475569",
+          roofHi: "#64748B",
+          roofDark: "#334155",
+          upperBand: "#EAB308",
+          upperShade: "#CA8A04",
+          bodyMain: "#FACC15",
+          bodyHi: "#FEF08A",
+          bodyDark: "#CA8A04",
+          trimStripe: "#1F2937",
+          trimAccent: "#FEF9C3",
+          skirt: "#1F2937",
+          skirtDark: "#111827",
+          doorFrame: "#374151",
+          doorPanel: "#FACC15",
+          doorInnerEdge: "#FEF08A",
+          noseCowl: "#FACC15",
+          noseCowlHi: "#FEF08A",
+          destLed: "#4ADE80"
+        },
+        swatches: ["#FACC15", "#1F2937", "#475569", "#FDE68A"]
+      },
+      {
+        id: "brown",
+        folder: "metro_brown",
+        name: "Heritage Brown",
+        tag: "Line 4 — Grand Central Vintage",
+        palette: {
+          roofBase: "#44403C",
+          roofHi: "#57534E",
+          roofDark: "#292524",
+          upperBand: "#FEF3C7",       // Warm cream window band
+          upperShade: "#E7D5A8",
+          bodyMain: "#78350F",
+          bodyHi: "#92400E",
+          bodyDark: "#451A03",
+          trimStripe: "#D97706",      // Brass trim
+          trimAccent: "#FBBF24",
+          skirt: "#3B1806",
+          skirtDark: "#240E03",
+          doorFrame: "#D97706",
+          doorPanel: "#78350F",
+          doorInnerEdge: "#FBBF24",
+          noseCowl: "#78350F",
+          noseCowlHi: "#92400E",
+          destLed: "#FDE68A"
+        },
+        swatches: ["#78350F", "#FEF3C7", "#D97706", "#FDE68A"]
+      }
+    ];
+
+    // =========================================================================
+    // 2. PIXEL DRAWING HELPERS
+    // =========================================================================
+    function createCanvas(w, h) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+      return { canvas: c, ctx };
+    }
+
+    function px(ctx, x, y, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x | 0, y | 0, 1, 1);
+    }
+
+    function rect(ctx, x, y, w, h, color) {
+      if (w <= 0 || h <= 0) return;
+      ctx.fillStyle = color;
+      ctx.fillRect(x | 0, y | 0, w | 0, h | 0);
+    }
+
+    function mirrorHorizontal(srcCanvas) {
+      const { canvas, ctx } = createCanvas(srcCanvas.width, srcCanvas.height);
+      ctx.save();
+      ctx.translate(srcCanvas.width, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(srcCanvas, 0, 0);
+      ctx.restore();
+      return canvas;
+    }
+
+    function combineHorizontal(canvases, gap = 0) {
+      const totalW = canvases.reduce((acc, c) => acc + c.width, 0) + gap * (canvases.length - 1);
+      const maxH = Math.max(...canvases.map(c => c.height));
+      const { canvas, ctx } = createCanvas(totalW, maxH);
+      let x = 0;
+      for (const c of canvases) {
+        ctx.drawImage(c, x, 0);
+        x += c.width + gap;
+      }
+      return canvas;
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL METRO SPRITE GENERATORS (48x16 per car)
+    // =========================================================================
+
+    function drawRoofACUnit(ctx, startX, width) {
+      // Low-profile rooftop HVAC pod (y=0..1)
+      rect(ctx, startX + 1, 0, width - 2, 1, "#64748B");
+      rect(ctx, startX + 2, 0, width - 4, 1, "#94A3B8");
+      rect(ctx, startX, 1, width, 1, "#334155");
+      // Louver ticks
+      for (let x = startX + 2; x < startX + width - 2; x += 2) {
+        px(ctx, x, 1, "#1E293B");
+      }
+    }
+
+    function drawBogie(ctx, startX) {
+      // 9px wide undercarriage bogie truck at y=12..15 (wheel tread touches y=15)
+      // Wheel 1: startX..startX+2, Wheel 2: startX+6..startX+8
+      rect(ctx, startX, 12, 9, 2, "#1E293B");
+      // Springs & bolster beam
+      rect(ctx, startX + 2, 13, 5, 1, "#475569");
+      px(ctx, startX + 4, 13, "#64748B");
+      px(ctx, startX + 4, 14, "#334155");
+
+      // Two crisp 3x3 steel wheels (bottom at y=15)
+      const wheelOffsets = [startX, startX + 6];
+      for (const wx of wheelOffsets) {
+        rect(ctx, wx, 13, 3, 2, "#334155");
+        px(ctx, wx + 1, 13, "#64748B");
+        px(ctx, wx + 1, 14, "#CBD5E1"); // Gleaming axle hub
+        px(ctx, wx, 15, "#1E293B");
+        px(ctx, wx + 1, 15, "#475569"); // Tread contact
+        px(ctx, wx + 2, 15, "#1E293B");
+      }
+    }
+
+    function drawPassengerWindow(ctx, x, y, w, h, silhouettes = []) {
+      // Recessed dark rubber bezel (occupies x..x+w-1, y..y+h)
+      rect(ctx, x, y, w, h + 1, "#0F172A");
+      const iw = w - 2;
+      if (iw <= 0 || h <= 1) return;
+
+      // Top fluorescent cabin light strip (y)
+      rect(ctx, x + 1, y, iw, 1, "#FEF9C3");
+      // Main warm glowing cabin glass (#FDE68A) across y+1..y+h-1
+      rect(ctx, x + 1, y + 1, iw, h - 1, "#FDE68A");
+      // Warm amber lower seat glow on bottom glass row
+      rect(ctx, x + 1, y + h - 1, iw, 1, "#FBBF24");
+      // Crisp corner glass specular pixel
+      px(ctx, x + 1, y + 1, "#FFFBEB");
+
+      // Tiny passenger silhouettes inside window
+      for (const s of silhouettes) {
+        const sx = x + 1 + s.dx;
+        if (sx < x + 1 || sx >= x + w - 1) continue;
+        const headColor = s.color || "#451A03";
+        const bodyColor = s.body || "#334155";
+        // Head (1px)
+        px(ctx, sx, y + 1, headColor);
+        // Shoulders/torso (1-2px wide across lower glass row)
+        px(ctx, sx, y + 2, bodyColor);
+        if (sx + 1 < x + w - 1) {
+          px(ctx, sx + 1, y + 2, bodyColor);
+        }
+      }
+
+      // Bottom dark window sill highlight
+      rect(ctx, x, y + h, w, 1, "#1E293B");
+    }
+
+    function drawSlidingDoor(ctx, x, w, p, isOpen, seedOffset = 0) {
+      // Door spans y=4..11 (8px tall)
+      const mid = x + Math.floor(w / 2);
+
+      if (!isOpen) {
+        // Outer door frame (amber on Stealth Black, crisp silver/brass/slate on others)
+        rect(ctx, x, 4, w, 8, p.doorFrame);
+        // Inner door leaf panel
+        rect(ctx, x + 1, 4, w - 2, 4, p.upperBand);
+        rect(ctx, x + 1, 8, w - 2, 1, p.trimStripe);
+        rect(ctx, x + 1, 9, w - 2, 2, p.doorPanel);
+        rect(ctx, x + 1, 11, w - 2, 1, p.skirt);
+
+        // Two narrow vertical door glass panes
+        const leftPaneW = Math.max(1, Math.floor((w - 4) / 2));
+        const rightPaneX = mid + 1;
+        const rightPaneW = Math.max(1, x + w - 1 - rightPaneX);
+
+        rect(ctx, x + 1, 4, leftPaneW, 4, "#FDE68A");
+        rect(ctx, x + 1, 4, leftPaneW, 1, "#FEF9C3");
+        rect(ctx, x + 1, 7, leftPaneW, 1, "#F59E0B");
+
+        rect(ctx, rightPaneX, 4, rightPaneW, 4, "#FDE68A");
+        rect(ctx, rightPaneX, 4, rightPaneW, 1, "#FEF9C3");
+        rect(ctx, rightPaneX, 7, rightPaneW, 1, "#F59E0B");
+
+        // Center rubber door split seam
+        rect(ctx, mid - 1, 4, 1, 8, "#0F172A");
+        rect(ctx, mid, 4, 1, 8, "#334155");
+
+        // Highlight accent on door edge (especially visible on Stealth Black amber doors)
+        px(ctx, x, 5, p.doorInnerEdge);
+        px(ctx, x, 9, p.doorInnerEdge);
+        px(ctx, x + w - 1, 5, p.doorInnerEdge);
+        px(ctx, x + w - 1, 9, p.doorInnerEdge);
+      } else {
+        // OPEN DOORS: Pocketed door edges at x and x+w-1, bright lit cabin interior!
+        rect(ctx, x, 4, 1, 8, p.doorFrame);
+        rect(ctx, x + w - 1, 4, 1, 8, p.doorFrame);
+        px(ctx, x, 8, p.doorInnerEdge);
+        px(ctx, x + w - 1, 8, p.doorInnerEdge);
+
+        // Warm lit interior opening
+        const ix = x + 1;
+        const iw = w - 2;
+        rect(ctx, ix, 4, iw, 1, "#FEF9C3"); // Overhead fluorescent cabin light
+        rect(ctx, ix, 5, iw, 3, "#FDE68A"); // Bright warm upper interior
+        rect(ctx, ix, 8, iw, 2, "#F59E0B"); // Lower cabin depth
+        rect(ctx, ix, 10, iw, 1, "#B45309"); // Interior floor shadow
+        rect(ctx, ix, 11, iw, 1, "#CBD5E1"); // Metallic boarding threshold step
+
+        // Center stainless vertical handrail pole
+        rect(ctx, mid, 4, 1, 7, "#94A3B8");
+        px(ctx, mid, 5, "#E2E8F0");
+
+        // Subtle boarding passenger silhouette near doorway
+        if (seedOffset % 2 === 0 && iw >= 5) {
+          px(ctx, ix + 1, 6, "#1E293B");
+          rect(ctx, ix + 1, 7, 2, 3, "#334155");
+        } else if (iw >= 5) {
+          px(ctx, ix + iw - 2, 6, "#451A03");
+          rect(ctx, ix + iw - 2, 7, 1, 3, "#1E293B");
+        }
+      }
+    }
+
+    /**
+     * Draw sleek 48x16 Metro Head Car (facing RIGHT: nose at x=39..47, rear coupling at x=0)
+     */
+    function generateMetroHead(livery, isOpen, isRearTail = false) {
+      const p = livery.palette;
+      const { canvas, ctx } = createCanvas(48, 16);
+
+      // 1. Roof AC units (y=0..1)
+      drawRoofACUnit(ctx, 7, 10);
+      drawRoofACUnit(ctx, 23, 9);
+
+      // 2. Aerodynamic roof & body shell silhouette
+      // Roof y=1..2 (tapers aerodynamically toward right nose)
+      rect(ctx, 0, 1, 39, 1, p.roofHi);
+      rect(ctx, 0, 2, 42, 1, p.roofBase);
+      px(ctx, 39, 1, p.roofBase);
+      px(ctx, 42, 2, p.roofDark);
+
+      // Upper window band y=3..7
+      rect(ctx, 0, 3, 43, 1, p.upperBand);
+      rect(ctx, 0, 4, 45, 4, p.upperBand);
+      rect(ctx, 0, 3, 41, 1, p.upperShade); // Subtle overhang shadow under roof drip rail
+      rect(ctx, 0, 3, 42, 1, p.roofDark);
+      rect(ctx, 1, 3, 40, 1, p.upperBand);
+
+      // Main body stripe y=8..10 (extends to aerodynamic nose tip x=47)
+      rect(ctx, 0, 8, 46, 1, p.trimStripe);
+      rect(ctx, 0, 9, 47, 1, p.bodyHi);
+      rect(ctx, 0, 10, 47, 1, p.bodyMain);
+
+      // Lower skirt y=11 (tapers cleanly at front cowcatcher)
+      rect(ctx, 0, 11, 46, 1, p.skirt);
+      rect(ctx, 0, 12, 43, 1, p.skirtDark);
+
+      // Rear coupling seam (x=0)
+      rect(ctx, 0, 2, 1, 10, "#0F172A");
+      px(ctx, 1, 8, p.trimAccent);
+
+      // 3. Passenger windows & doors
+      // Rear window (x=2..8)
+      drawPassengerWindow(ctx, 2, 4, 7, 3, [
+        { dx: 1, color: "#1E293B", body: "#334155" },
+        { dx: 4, color: "#451A03", body: "#1E293B" }
+      ]);
+
+      // Sliding Door #1 (x=10..17, 8px wide)
+      drawSlidingDoor(ctx, 10, 8, p, isOpen, 0);
+
+      // Mid window (x=19..24, 6px wide)
+      drawPassengerWindow(ctx, 19, 4, 6, 3, [
+        { dx: 2, color: "#312E81", body: "#1E293B" }
+      ]);
+
+      // Sliding Door #2 (x=26..32, 7px wide)
+      drawSlidingDoor(ctx, 26, 7, p, isOpen, 1);
+
+      // 4. Driver Cab Side Window (x=34..39, y=4..7)
+      rect(ctx, 34, 4, 6, 4, "#0F172A");
+      rect(ctx, 35, 4, 4, 3, "#334155");
+      rect(ctx, 35, 5, 4, 2, "#1E293B");
+      // Warm cab console glow + tiny driver silhouette
+      px(ctx, 38, 6, "#FBBF24");
+      px(ctx, 36, 5, "#020617"); // Driver cap
+      px(ctx, 36, 6, "#0F172A"); // Driver shoulders
+      px(ctx, 35, 4, "#94A3B8"); // Glass glint
+
+      // 5. Recessed Aerodynamic Sloped Windshield (x=41..46, y=3..7)
+      // Destination LED headsign above windshield
+      rect(ctx, 40, 3, 3, 1, "#0F172A");
+      px(ctx, 41, 3, p.destLed);
+      px(ctx, 42, 3, p.destLed);
+
+      // Sloped dark windshield glass
+      rect(ctx, 41, 4, 4, 1, "#0F172A");
+      rect(ctx, 41, 5, 5, 1, "#0F172A");
+      rect(ctx, 42, 6, 4, 1, "#1E293B");
+      rect(ctx, 42, 7, 5, 1, "#0F172A");
+      // Crisp sky reflection pixels across sloped glass
+      px(ctx, 43, 4, "#64748B");
+      px(ctx, 44, 5, "#94A3B8");
+      px(ctx, 45, 6, "#475569");
+
+      // Rounded nose cowl & speed bevel (x=42..47, y=8..11)
+      rect(ctx, 42, 8, 5, 1, p.trimAccent);
+      rect(ctx, 43, 9, 4, 2, p.noseCowl);
+      px(ctx, 44, 9, p.noseCowlHi);
+      px(ctx, 47, 9, p.bodyDark);
+      px(ctx, 47, 10, p.bodyDark);
+
+      // Twin LED Headlights (bright white on head car, ruby-red taillights on tail car)
+      if (!isRearTail) {
+        px(ctx, 45, 9, "#FEF9C3");
+        px(ctx, 46, 9, "#FFFFFF");
+        px(ctx, 45, 10, "#E0F2FE");
+        px(ctx, 46, 10, "#FFFFFF");
+        // Chrome headlight housing edge
+        px(ctx, 44, 9, "#CBD5E1");
+        px(ctx, 44, 10, "#94A3B8");
+      } else {
+        px(ctx, 45, 9, "#FCA5A5");
+        px(ctx, 46, 9, "#EF4444");
+        px(ctx, 45, 10, "#DC2626");
+        px(ctx, 46, 10, "#991B1B");
+        px(ctx, 44, 9, "#475569");
+        px(ctx, 44, 10, "#334155");
+      }
+
+      // Front skirt & anti-climber bumper
+      rect(ctx, 43, 11, 4, 1, "#334155");
+      px(ctx, 46, 11, "#64748B");
+      px(ctx, 44, 12, "#1E293B");
+
+      // 6. Undercarriage equipment boxes & 2 bogies
+      rect(ctx, 17, 12, 11, 2, "#0F172A");
+      rect(ctx, 18, 12, 4, 2, "#1E293B");
+      px(ctx, 19, 13, "#475569");
+      rect(ctx, 23, 12, 4, 2, "#1E293B");
+      px(ctx, 25, 13, "#334155");
+
+      drawBogie(ctx, 5);
+      drawBogie(ctx, 31);
+
+      // If this is the rear tail car, mirror it so the rear aerodynamic nose faces LEFT
+      return isRearTail ? mirrorHorizontal(canvas) : canvas;
+    }
+
+    /**
+     * Draw sleek 48x16 Metro Middle Car (symmetrical)
+     */
+    function generateMetroMid(livery, isOpen) {
+      const p = livery.palette;
+      const { canvas, ctx } = createCanvas(48, 16);
+
+      // 1. Roof AC vents
+      drawRoofACUnit(ctx, 9, 10);
+      drawRoofACUnit(ctx, 29, 10);
+
+      // 2. Full-width roof & body bands
+      rect(ctx, 0, 1, 48, 1, p.roofHi);
+      rect(ctx, 0, 2, 48, 1, p.roofBase);
+      rect(ctx, 0, 3, 48, 1, p.upperBand);
+      rect(ctx, 0, 4, 48, 4, p.upperBand);
+      rect(ctx, 0, 8, 48, 1, p.trimStripe);
+      rect(ctx, 0, 9, 48, 1, p.bodyHi);
+      rect(ctx, 0, 10, 48, 1, p.bodyMain);
+      rect(ctx, 0, 11, 48, 1, p.skirt);
+      rect(ctx, 0, 12, 48, 1, p.skirtDark);
+
+      // End bulkhead gaskets (x=0 and x=47)
+      rect(ctx, 0, 2, 1, 10, "#0F172A");
+      rect(ctx, 47, 2, 1, 10, "#0F172A");
+
+      // Subtle vertical body panel seams
+      px(ctx, 1, 9, p.bodyDark);
+      px(ctx, 46, 9, p.bodyDark);
+
+      // 3. Windows & Doors
+      // Left end window (x=2..7)
+      drawPassengerWindow(ctx, 2, 4, 6, 3, [
+        { dx: 2, color: "#451A03", body: "#334155" }
+      ]);
+
+      // Sliding Door #1 (x=9..16, 8px wide)
+      drawSlidingDoor(ctx, 9, 8, p, isOpen, 0);
+
+      // Center Twin Panoramic Windows (x=18..23 and x=24..29)
+      drawPassengerWindow(ctx, 18, 4, 6, 3, [
+        { dx: 1, color: "#1E293B", body: "#475569" },
+        { dx: 3, color: "#451A03", body: "#1E293B" }
+      ]);
+      drawPassengerWindow(ctx, 24, 4, 6, 3, [
+        { dx: 2, color: "#312E81", body: "#334155" }
+      ]);
+
+      // Sliding Door #2 (x=31..38, 8px wide)
+      drawSlidingDoor(ctx, 31, 8, p, isOpen, 1);
+
+      // Right end window (x=40..45)
+      drawPassengerWindow(ctx, 40, 4, 6, 3, [
+        { dx: 1, color: "#1E293B", body: "#334155" }
+      ]);
+
+      // 4. Undercarriage equipment boxes & 2 bogies
+      rect(ctx, 18, 12, 12, 2, "#0F172A");
+      rect(ctx, 19, 12, 5, 2, "#1E293B");
+      px(ctx, 20, 13, "#475569");
+      rect(ctx, 25, 12, 4, 2, "#1E293B");
+      px(ctx, 27, 13, "#64748B");
+
+      drawBogie(ctx, 6);
+      drawBogie(ctx, 33);
+
+      return canvas;
+    }
+
+    /**
+     * 2x16 Dark Rubber Connector Gangway between cars
+     */
+    function generateGangway() {
+      const { canvas, ctx } = createCanvas(2, 16);
+      rect(ctx, 0, 2, 2, 10, "#111827");
+      // Vertical accordion rubber pleats
+      for (let y = 3; y <= 10; y += 2) {
+        px(ctx, 0, y, "#1E293B");
+        px(ctx, 1, y, "#334155");
+      }
+      // Top & bottom gasket bevel
+      rect(ctx, 0, 2, 2, 1, "#334155");
+      rect(ctx, 0, 11, 2, 1, "#090D16");
+      // Low coupler bar
+      rect(ctx, 0, 12, 2, 1, "#475569");
+      return canvas;
+    }
+
+    /**
+     * 48x16 Volumetric Headlight Cone (warm-white alpha 45% -> 0%)
+     */
+    function generateHeadlightCone() {
+      const { canvas, ctx } = createCanvas(48, 16);
+      const img = ctx.createImageData(48, 16);
+      const data = img.data;
+
+      // Origin at left edge (x=0, centerY=9.5 aligned with metro twin headlights)
+      const originY = 9.5;
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 48; x++) {
+          const t = x / 47; // 0..1 forward distance
+          // Cone half-height expands gently from 1.6px at lamp to 7.8px at far end
+          const halfSpread = 1.6 + t * 6.4;
+          const dy = Math.abs(y + 0.5 - originY);
+          if (dy <= halfSpread) {
+            const radial = 1 - Math.pow(dy / halfSpread, 1.55);
+            const longitudinal = Math.pow(1 - t, 1.35);
+            // Peak alpha strictly capped at 45% (0.45)
+            const alpha = Math.max(0, Math.min(0.45, 0.45 * longitudinal * radial));
+            const idx = (y * 48 + x) * 4;
+            data[idx] = 255;     // Warm-white R
+            data[idx + 1] = 250; // Warm-white G
+            data[idx + 2] = 230; // Warm-white B
+            data[idx + 3] = Math.round(alpha * 255);
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      return canvas;
+    }
+
+    /**
+     * 36x8 Elevated Light-Green Sky-Train (Day & Dusk/Night Glowing Windows)
+     */
+    function generateSkyTrain(glowWindows = true) {
+      const { canvas, ctx } = createCanvas(36, 8);
+
+      // 3 articulated light-green cars: [0..10], gap 11, [12..23], gap 24, [25..35]
+      const cars = [
+        { x: 0, w: 11, isLeftNose: true, isRightNose: false },
+        { x: 12, w: 12, isLeftNose: false, isRightNose: false },
+        { x: 25, w: 11, isLeftNose: false, isRightNose: true }
+      ];
+
+      // Dark 1px articulated gangways between the 3 cars
+      for (const gx of [11, 24]) {
+        rect(ctx, gx, 2, 1, 5, "#14532D");
+        px(ctx, gx, 3, "#166534");
+      }
+
+      const winColor = glowWindows ? "#FEF08A" : "#D9F99D";
+      const winHi = glowWindows ? "#FEF9C3" : "#ECFCCB";
+
+      for (const car of cars) {
+        const x0 = car.x;
+        const x1 = car.x + car.w - 1;
+
+        // y=1: Soft light-green roof highlight (#86EFAC), tapered 1px at aerodynamic ends
+        const roofStart = car.isLeftNose ? x0 + 1 : x0;
+        const roofEnd = car.isRightNose ? x1 - 1 : x1;
+        rect(ctx, roofStart, 1, roofEnd - roofStart + 1, 1, "#86EFAC");
+
+        // y=2..5: Main soft light-green body (#4ADE80)
+        rect(ctx, x0, 2, car.w, 4, "#4ADE80");
+        // Subtle top bevel sheen
+        rect(ctx, roofStart, 2, roofEnd - roofStart + 1, 1, "#6EE7B7");
+        // Restore main #4ADE80 body core
+        rect(ctx, x0, 3, car.w, 2, "#4ADE80");
+        rect(ctx, x0, 5, car.w, 1, "#4ADE80");
+
+        // y=6: Lower green trim (#22C55E)
+        rect(ctx, x0, 6, car.w, 1, "#22C55E");
+
+        // y=7: Tiny dark wheel/bogie rail contact shadows
+        px(ctx, x0 + 2, 7, "#14532D");
+        px(ctx, x0 + 3, 7, "#166534");
+        px(ctx, x1 - 3, 7, "#14532D");
+        px(ctx, x1 - 2, 7, "#166534");
+
+        // Rounded nose pixel shaping + micro headlight/taillight
+        if (car.isLeftNose) {
+          ctx.clearRect(x0, 1, 1, 1);
+          px(ctx, x0, 2, "#86EFAC");
+          px(ctx, x0, 3, "#14532D"); // Rear cab windshield
+          px(ctx, x0, 5, "#F87171"); // Micro red tail marker
+        }
+        if (car.isRightNose) {
+          ctx.clearRect(x1, 1, 1, 1);
+          px(ctx, x1, 2, "#86EFAC");
+          px(ctx, x1, 3, "#14532D"); // Front cab windshield
+          px(ctx, x1, 5, "#FFFFFF"); // Micro white LED nose lamp
+        }
+
+        // Tiny warm-yellow window dots (#FEF08A) along y=3..4
+        const winStart = car.isLeftNose ? x0 + 2 : x0 + 1;
+        const winEnd = car.isRightNose ? x1 - 2 : x1 - 1;
+        for (let wx = winStart; wx <= winEnd - 1; wx += 3) {
+          rect(ctx, wx, 3, 2, 2, winColor);
+          px(ctx, wx, 3, winHi);
+          // Micro dark window sill for crisp readability against light green
+          rect(ctx, wx, 5, 2, 1, "#16A34A");
+        }
+      }
+
+      return canvas;
+    }
+
+    /**
+     * 32x8 4-Frame Brake Sparks FX Sheet (4 frames of 8x8)
+     */
+    function generateBrakeSparksSheet() {
+      const { canvas, ctx } = createCanvas(32, 8);
+      const frames = [
+        [[6,6,"#FFFFFF"], [5,5,"#FEF08A"], [3,4,"#FB923C"], [4,6,"#F59E0B"]],
+        [[6,6,"#FEF08A"], [4,5,"#FFFFFF"], [2,3,"#FB923C"], [1,5,"#F97316"], [5,4,"#FEF08A"]],
+        [[5,6,"#FB923C"], [3,4,"#FEF08A"], [1,2,"#F97316"], [0,4,"#EA580C"], [4,5,"#FFFFFF"]],
+        [[4,6,"#F59E0B"], [2,5,"#FB923C"], [1,3,"#FEF08A"], [0,2,"#EA580C"]]
+      ];
+      frames.forEach((pts, i) => {
+        const ox = i * 8;
+        for (const [x, y, c] of pts) {
+          px(ctx, ox + x, y, c);
+        }
+      });
+      return canvas;
+    }
+
+    // =========================================================================
+    // 4. BUILD FULL ASSET REGISTRY
+    // =========================================================================
+    const gangwayCanvas = generateGangway();
+    const headlightConeCanvas = generateHeadlightCone();
+    const brakeSparksCanvas = generateBrakeSparksSheet();
+    const skyTrainDayCanvas = generateSkyTrain(false);
+    const skyTrainNightCanvas = generateSkyTrain(true);
+    const skyTrainSheetCanvas = combineHorizontal([skyTrainDayCanvas, skyTrainNightCanvas]);
+
+    const metroAssets = {};
+    for (const livery of LIVERIES) {
+      const headClosed = generateMetroHead(livery, false, false);
+      const headOpen = generateMetroHead(livery, true, false);
+      const midClosed = generateMetroMid(livery, false);
+      const midOpen = generateMetroMid(livery, true);
+      const tailClosed = generateMetroHead(livery, false, true);
+      const tailOpen = generateMetroHead(livery, true, true);
+
+      const consistClosed = combineHorizontal([
+        tailClosed, gangwayCanvas, midClosed, gangwayCanvas, midClosed, gangwayCanvas, headClosed
+      ]);
+      const consistOpen = combineHorizontal([
+        tailOpen, gangwayCanvas, midOpen, gangwayCanvas, midOpen, gangwayCanvas, headOpen
+      ]);
+
+      metroAssets[livery.id] = {
+        livery,
+        headClosed,
+        headOpen,
+        headSheet: combineHorizontal([headClosed, headOpen]),
+        midClosed,
+        midOpen,
+        midSheet: combineHorizontal([midClosed, midOpen]),
+        tailClosed,
+        tailOpen,
+        tailSheet: combineHorizontal([tailClosed, tailOpen]),
+        consistClosed,
+        consistOpen
+      };
+    }
+
+    // =========================================================================
+    // 5. LIVE ANIMATED DUAL-LEVEL SCENE (Zoomed 4x, Crisp Pixelated)
+    // =========================================================================
+    const SCENE_W = 280;
+    const SCENE_H = 114;
+    let currentZoom = 4;
+    let activeLiveryId = "red";
+    let timeMode = "dusk"; // "day" | "dusk" | "night"
+    let autoCycle = false;
+    let paused = false;
+    let holdDoors = false;
+
+    const previewCanvas = document.getElementById("preview-canvas");
+    const pCtx = previewCanvas.getContext("2d");
+    const offscreen = createCanvas(SCENE_W, SCENE_H);
+    const sCtx = offscreen.ctx;
+
+    function applyZoom(z) {
+      currentZoom = z;
+      previewCanvas.width = SCENE_W * z;
+      previewCanvas.height = SCENE_H * z;
+      previewCanvas.style.width = `${SCENE_W * z}px`;
+      previewCanvas.style.height = `${SCENE_H * z}px`;
+      pCtx.imageSmoothingEnabled = false;
+      document.getElementById("zoom-badge").textContent = `${z}× Pixel Zoom (${SCENE_W}×${SCENE_H} native)`;
+    }
+    applyZoom(4);
+
+    // Pre-generate deterministic background city buildings
+    const skylineBack = [
+      { x: 4, w: 22, h: 36 }, { x: 28, w: 16, h: 26 }, { x: 46, w: 26, h: 44 },
+      { x: 75, w: 18, h: 31 }, { x: 96, w: 28, h: 48 }, { x: 128, w: 20, h: 34 },
+      { x: 152, w: 24, h: 42 }, { x: 180, w: 18, h: 28 }, { x: 202, w: 30, h: 46 },
+      { x: 236, w: 22, h: 35 }, { x: 260, w: 18, h: 29 }
+    ];
+
+    const stars = [];
+    for (let i = 0; i < 28; i++) {
+      stars.push({
+        x: (i * 37 + 13) % SCENE_W,
+        y: (i * 19 + 5) % 24,
+        phase: i * 0.7
+      });
+    }
+
+    // Simulation state
+    const sim = {
+      time: 0,
+      skyTrainX: -40,
+      skyTrainSpeed: 28, // px/sec
+      metroX: -210,
+      metroSpeed: 125,
+      metroStopX: 41, // Centered at station platform (consist is 198px wide)
+      phase: "APPROACHING", // APPROACHING | BRAKING | DOORS_OPEN | DOORS_CLOSING | DEPARTING
+      phaseTimer: 0,
+      doorsOpen: false,
+      sparks: [],
+      platformWaiters: [
+        { x: 64, color: "#38BDF8", hat: "#0F172A" },
+        { x: 112, color: "#F472B6", hat: "#451A03" },
+        { x: 162, color: "#A78BFA", hat: "#1E293B" },
+        { x: 204, color: "#FBBF24", hat: "#334155" }
+      ]
+    };
+
+    const TIME_PALETTES = {
+      day: {
+        skyTop: "#60A5FA",
+        skyMid: "#93C5FD",
+        skyBot: "#E0F2FE",
+        city: "#7C97B4",
+        cityHi: "#94B0CC",
+        winOn: "#BAE6FD",
+        viaduct: "#64748B",
+        viaductHi: "#94A3B8",
+        viaductDark: "#475569",
+        headlightAlpha: 0.32,
+        skyGlow: false
+      },
+      dusk: {
+        skyTop: "#312E81",
+        skyMid: "#9D4EDD",
+        skyBot: "#F59E0B",
+        city: "#4C3B68",
+        cityHi: "#634D84",
+        winOn: "#FDE68A",
+        viaduct: "#475569",
+        viaductHi: "#64748B",
+        viaductDark: "#334155",
+        headlightAlpha: 0.9,
+        skyGlow: true
+      },
+      night: {
+        skyTop: "#090D1F",
+        skyMid: "#131C3A",
+        skyBot: "#1E294E",
+        city: "#18223D",
+        cityHi: "#243254",
+        winOn: "#FDE047",
+        viaduct: "#334155",
+        viaductHi: "#475569",
+        viaductDark: "#1E293B",
+        headlightAlpha: 1.0,
+        skyGlow: true
+      }
+    };
+
+    function spawnBrakeSparks(trainX) {
+      // Wheel contact positions along the 4-car consist (y = 100 on rail top)
+      const wheelLocalXs = [10, 36, 58, 86, 108, 136, 158, 184];
+      for (const lx of wheelLocalXs) {
+        if (Math.random() < 0.42) {
+          const wx = trainX + lx;
+          if (wx > 2 && wx < SCENE_W - 2) {
+            sim.sparks.push({
+              x: wx,
+              y: 100,
+              vx: -(18 + Math.random() * 44),
+              vy: -(10 + Math.random() * 26),
+              life: 0.16 + Math.random() * 0.2,
+              maxLife: 0.36,
+              color: Math.random() < 0.35 ? "#FFFFFF" : (Math.random() < 0.7 ? "#FEF08A" : "#FB923C")
+            });
+          }
+        }
+      }
+    }
+
+    function selectLivery(id) {
+      activeLiveryId = id;
+      document.querySelectorAll(".livery-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.livery === id);
+      });
+      const liv = LIVERIES.find(l => l.id === id);
+      document.getElementById("tel-line").textContent = `${liv.name} (${liv.folder})`;
+    }
+
+    function nextLivery() {
+      const idx = LIVERIES.findIndex(l => l.id === activeLiveryId);
+      const next = LIVERIES[(idx + 1) % LIVERIES.length];
+      selectLivery(next.id);
+    }
+
+    function resetArrival() {
+      sim.metroX = -210;
+      sim.metroSpeed = 128;
+      sim.phase = "APPROACHING";
+      sim.phaseTimer = 0;
+      sim.doorsOpen = false;
+      sim.sparks = [];
+    }
+
+    function updateSim(dt) {
+      sim.time += dt;
+
+      // 1. Elevated Sky-Train glides smoothly across viaduct
+      sim.skyTrainX += sim.skyTrainSpeed * dt;
+      if (sim.skyTrainX > SCENE_W + 24) {
+        sim.skyTrainX = -52;
+      }
+
+      // 2. Metro Train Station Cycle
+      if (sim.phase === "APPROACHING") {
+        sim.doorsOpen = false;
+        sim.metroSpeed = 126;
+        sim.metroX += sim.metroSpeed * dt;
+        if (sim.metroX >= sim.metroStopX - 66) {
+          sim.phase = "BRAKING";
+          sim.phaseTimer = 0;
+        }
+      } else if (sim.phase === "BRAKING") {
+        const dist = sim.metroStopX - sim.metroX;
+        sim.metroSpeed = Math.max(12, dist * 2.2);
+        sim.metroX += sim.metroSpeed * dt;
+        if (sim.metroSpeed > 18) {
+          spawnBrakeSparks(sim.metroX);
+        }
+        if (sim.metroX >= sim.metroStopX) {
+          sim.metroX = sim.metroStopX;
+          sim.metroSpeed = 0;
+          sim.phase = "DOORS_OPEN";
+          sim.phaseTimer = 0;
+          sim.doorsOpen = true;
+        }
+      } else if (sim.phase === "DOORS_OPEN") {
+        sim.doorsOpen = true;
+        if (!holdDoors) {
+          sim.phaseTimer += dt;
+          if (sim.phaseTimer >= 2.6) {
+            sim.phase = "DOORS_CLOSING";
+            sim.phaseTimer = 0;
+            sim.doorsOpen = false;
+          }
+        }
+      } else if (sim.phase === "DOORS_CLOSING") {
+        sim.doorsOpen = false;
+        sim.phaseTimer += dt;
+        if (sim.phaseTimer >= 0.65) {
+          sim.phase = "DEPARTING";
+          sim.phaseTimer = 0;
+          sim.metroSpeed = 8;
+        }
+      } else if (sim.phase === "DEPARTING") {
+        sim.doorsOpen = false;
+        sim.metroSpeed = Math.min(168, sim.metroSpeed + 92 * dt);
+        sim.metroX += sim.metroSpeed * dt;
+        if (sim.metroX > SCENE_W + 28) {
+          if (autoCycle) nextLivery();
+          resetArrival();
+        }
+      }
+
+      // 3. Update sparks
+      for (let i = sim.sparks.length - 1; i >= 0; i--) {
+        const sp = sim.sparks[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 95 * dt; // Gravity
+        sp.life -= dt;
+        if (sp.life <= 0 || sp.y > 103) {
+          sim.sparks.splice(i, 1);
+        }
+      }
+
+      document.getElementById("phase-badge").textContent = sim.phase.replace("_", " ");
+      document.getElementById("tel-doors").textContent = sim.doorsOpen ? "OPEN (Frame 1)" : "CLOSED (Frame 0)";
+    }
+
+    function drawScene() {
+      const tp = TIME_PALETTES[timeMode];
+
+      // --- TOP HALF: SKY & SKYLINE (y=0..58) ---
+      // Banded pixel sky gradient
+      rect(sCtx, 0, 0, SCENE_W, 18, tp.skyTop);
+      rect(sCtx, 0, 18, SCENE_W, 18, tp.skyMid);
+      rect(sCtx, 0, 36, SCENE_W, 22, tp.skyBot);
+
+      // Subtle dithered horizon seam
+      for (let x = 0; x < SCENE_W; x += 2) {
+        px(sCtx, x, 17, tp.skyMid);
+        px(sCtx, x + 1, 18, tp.skyTop);
+        px(sCtx, x, 35, tp.skyBot);
+        px(sCtx, x + 1, 36, tp.skyMid);
+      }
+
+      // Twinkling stars at night/dusk
+      if (timeMode !== "day") {
+        for (const st of stars) {
+          const twinkle = Math.sin(sim.time * 3 + st.phase);
+          if (twinkle > -0.2) {
+            px(sCtx, st.x, st.y, timeMode === "night" ? "#F8FAFC" : "rgba(248,250,252,0.55)");
+          }
+        }
+      }
+
+      // Background skyline silhouettes
+      const horizonY = 56;
+      for (const b of skylineBack) {
+        const by = horizonY - b.h;
+        rect(sCtx, b.x, by, b.w, b.h, tp.city);
+        rect(sCtx, b.x, by, 1, b.h, tp.cityHi);
+        rect(sCtx, b.x, by, b.w, 1, tp.cityHi);
+        // Tiny lit windows in skyline
+        if (timeMode !== "day") {
+          for (let wy = by + 3; wy < horizonY - 12; wy += 4) {
+            for (let wx = b.x + 3; wx < b.x + b.w - 3; wx += 4) {
+              if (((wx * 13 + wy * 7) % 5) !== 0) {
+                rect(sCtx, wx, wy, 2, 2, tp.winOn);
+              }
+            }
+          }
+        }
+      }
+
+      // --- ELEVATED VIADUCT / OVERPASS (y=42..57) ---
+      // Support piers
+      for (let pxX = 16; pxX < SCENE_W; pxX += 46) {
+        rect(sCtx, pxX, 46, 5, 11, tp.viaductDark);
+        rect(sCtx, pxX + 1, 46, 2, 11, tp.viaduct);
+        // Arch shoulder
+        px(sCtx, pxX - 1, 46, tp.viaductDark);
+        px(sCtx, pxX + 5, 46, tp.viaductDark);
+      }
+      // Viaduct deck girder
+      rect(sCtx, 0, 42, SCENE_W, 1, tp.viaductHi);  // Top rail
+      rect(sCtx, 0, 43, SCENE_W, 2, tp.viaduct);    // Concrete fascia
+      rect(sCtx, 0, 45, SCENE_W, 1, tp.viaductDark);// Lower flange
+      // Bridge panel joints
+      for (let jx = 0; jx < SCENE_W; jx += 12) {
+        px(sCtx, jx, 43, tp.viaductDark);
+        px(sCtx, jx, 44, tp.viaductDark);
+      }
+
+      // --- LIGHT GREEN SKY-TRAIN (36x8) gliding along y=34..41 ---
+      const skyX = Math.round(sim.skyTrainX);
+      const skyY = 34;
+      if (tp.skyGlow) {
+        // Subtle warm window halo over dusk/night viaduct
+        sCtx.save();
+        sCtx.fillStyle = "rgba(254, 240, 138, 0.20)";
+        sCtx.fillRect(skyX + 1, skyY + 2, 34, 4);
+        sCtx.fillStyle = "rgba(134, 239, 172, 0.14)";
+        sCtx.fillRect(skyX, skyY + 1, 36, 6);
+        sCtx.restore();
+      }
+      sCtx.drawImage(tp.skyGlow ? skyTrainNightCanvas : skyTrainDayCanvas, skyX, skyY);
+
+      // --- STREET & FOUNDATION PILLARS DIVIDER (y=56..68) ---
+      rect(sCtx, 0, 56, SCENE_W, 2, "#334155"); // Street slab
+      rect(sCtx, 0, 58, SCENE_W, 1, "#475569"); // Highlight
+      rect(sCtx, 0, 59, SCENE_W, 9, "#1E2430"); // Recessed foundation bay
+      // Terracotta structural foundation columns
+      for (let colX = 12; colX < SCENE_W; colX += 48) {
+        rect(sCtx, colX, 59, 6, 9, "#C85032");
+        rect(sCtx, colX + 1, 59, 1, 9, "#E06D4F");
+        rect(sCtx, colX + 5, 59, 1, 9, "#8F321C");
+      }
+      rect(sCtx, 0, 68, SCENE_W, 2, "#0F172A"); // Tunnel ceiling steel beam
+
+      // --- UNDERGROUND SUBWAY TUNNEL & PLATFORM (y=70..113) ---
+      // Tunnel rear brick/panel wall
+      rect(sCtx, 0, 70, SCENE_W, 30, "#1A202C");
+      for (let ty = 74; ty < 98; ty += 6) {
+        rect(sCtx, 0, ty, SCENE_W, 1, "#232B3A");
+      }
+      // Station tiled wall alcove in center (x=34..246)
+      rect(sCtx, 34, 72, 212, 23, "#252F42");
+      rect(sCtx, 34, 72, 212, 2, "#334155");
+      // Subtle station livery color band on tunnel wall
+      const activeLiv = metroAssets[activeLiveryId].livery;
+      rect(sCtx, 34, 78, 212, 2, activeLiv.palette.bodyMain);
+      rect(sCtx, 34, 80, 212, 1, activeLiv.palette.trimStripe);
+
+      // Overhead station ceiling lights
+      for (let lx = 52; lx < 236; lx += 36) {
+        rect(sCtx, lx, 70, 10, 1, "#FEF9C3");
+        sCtx.fillStyle = "rgba(254, 249, 195, 0.08)";
+        sCtx.fillRect(lx - 4, 71, 18, 12);
+      }
+
+      // Platform edge behind rails (y=93..96)
+      rect(sCtx, 32, 94, 216, 2, "#475569");
+      rect(sCtx, 32, 94, 216, 1, "#FACC15"); // Yellow safety line
+      // Waiting micro-passengers on platform
+      for (const w of sim.platformWaiters) {
+        // Bob slightly when doors open
+        const bob = sim.doorsOpen ? Math.round(Math.sin(sim.time * 12 + w.x) * 0.6) : 0;
+        rect(sCtx, w.x, 89 + bob, 2, 2, w.hat);
+        rect(sCtx, w.x, 91 + bob, 2, 3, w.color);
+      }
+
+      // Tunnel track signal light (right side of platform)
+      const signalGreen = sim.phase === "DEPARTING" || sim.phase === "DOORS_CLOSING";
+      rect(sCtx, 252, 81, 4, 9, "#0F172A");
+      rect(sCtx, 253, 90, 2, 8, "#334155");
+      px(sCtx, 253, 83, signalGreen ? "#450A0A" : "#EF4444");
+      px(sCtx, 254, 83, signalGreen ? "#450A0A" : "#FCA5A5");
+      px(sCtx, 253, 86, signalGreen ? "#22C55E" : "#052E16");
+      px(sCtx, 254, 86, signalGreen ? "#86EFAC" : "#052E16");
+
+      // Ballast, sleepers & twin gleaming steel rails (y=98..113)
+      rect(sCtx, 0, 98, SCENE_W, 16, "#1E222B");
+      // Dithered gravel ballast
+      for (let gx = 0; gx < SCENE_W; gx += 3) {
+        px(sCtx, gx, 102 + (gx % 2), "#334155");
+        px(sCtx, (gx + 1) % SCENE_W, 106 + ((gx * 3) % 3), "#2A3140");
+        px(sCtx, (gx + 2) % SCENE_W, 110 + (gx % 2), "#334155");
+      }
+      // Concrete sleepers
+      for (let sx = 2; sx < SCENE_W; sx += 8) {
+        rect(sCtx, sx, 99, 4, 4, "#475569");
+        rect(sCtx, sx, 99, 4, 1, "#64748B");
+      }
+      // Twin gleaming steel rails
+      rect(sCtx, 0, 99, SCENE_W, 1, "#CBD5E1"); // Back rail highlight
+      rect(sCtx, 0, 100, SCENE_W, 1, "#64748B");
+      rect(sCtx, 0, 101, SCENE_W, 1, "#E2E8F0"); // Front rail gleam
+      rect(sCtx, 0, 102, SCENE_W, 1, "#475569");
+
+      // --- 4-CAR UNDERGROUND METRO TRAIN (198x16) at y=85..100 ---
+      const assets = metroAssets[activeLiveryId];
+      const consist = sim.doorsOpen ? assets.consistOpen : assets.consistClosed;
+      const mx = Math.round(sim.metroX);
+      const my = 85; // Bottom wheel tread at y=100 sits flush on steel rail!
+
+      // Draw volumetric headlight cone ahead of nose
+      sCtx.save();
+      sCtx.globalAlpha = tp.headlightAlpha;
+      sCtx.drawImage(headlightConeCanvas, mx + consist.width - 1, my);
+      sCtx.restore();
+
+      // Draw 4-car consist
+      sCtx.drawImage(consist, mx, my);
+
+      // Draw animated brake sparks
+      for (const sp of sim.sparks) {
+        const alpha = Math.max(0, sp.life / sp.maxLife);
+        sCtx.save();
+        sCtx.globalAlpha = alpha;
+        px(sCtx, Math.round(sp.x), Math.round(sp.y), sp.color);
+        sCtx.restore();
+      }
+
+      // Scale crisp nearest-neighbor onto main preview canvas
+      pCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+      pCtx.imageSmoothingEnabled = false;
+      pCtx.drawImage(offscreen.canvas, 0, 0, previewCanvas.width, previewCanvas.height);
+    }
+
+    // Main RAF loop
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      if (!paused) {
+        updateSim(dt);
+      }
+      drawScene();
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    // =========================================================================
+    // 6. UI CATALOG & INDIVIDUAL PNG EXPORT
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function downloadCanvasPng(canvas, filename) {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${filename}`);
+      }, "image/png");
+    }
+
+    function createSpriteCard({ title, filename, canvas, scale = 4, wide = false, nightBg = false }) {
+      const card = document.createElement("div");
+      card.className = "sprite-card" + (wide ? " wide" : "");
+
+      const preview = document.createElement("div");
+      preview.className = "sprite-preview" + (nightBg ? " night-bg" : "");
+
+      const display = document.createElement("canvas");
+      display.className = "pixel";
+      display.width = canvas.width * scale;
+      display.height = canvas.height * scale;
+      display.style.width = `${canvas.width * scale}px`;
+      display.style.height = `${canvas.height * scale}px`;
+      const dCtx = display.getContext("2d");
+      dCtx.imageSmoothingEnabled = false;
+      dCtx.drawImage(canvas, 0, 0, display.width, display.height);
+      preview.appendChild(display);
+
+      const meta = document.createElement("div");
+      meta.className = "sprite-meta";
+
+      const info = document.createElement("div");
+      info.innerHTML = `<div class="sprite-name">${title}</div><div class="sprite-dims">${filename} &bull; ${canvas.width}&times;${canvas.height}px</div>`;
+
+      const dlBtn = document.createElement("button");
+      dlBtn.className = "btn btn-sm";
+      dlBtn.textContent = "PNG";
+      dlBtn.addEventListener("click", () => downloadCanvasPng(canvas, filename));
+
+      meta.appendChild(info);
+      meta.appendChild(dlBtn);
+
+      card.appendChild(preview);
+      card.appendChild(meta);
+      return card;
+    }
+
+    // Populate Sky-Train & FX Catalog
+    function renderSpecialCatalog() {
+      const container = document.getElementById("special-catalog");
+      const block = document.createElement("div");
+      block.className = "livery-block";
+
+      const header = document.createElement("div");
+      header.className = "livery-header";
+      header.innerHTML = `
+        <div class="livery-title">
+          <span class="swatch" style="background:#4ADE80; border-color:#86EFAC"></span>
+          <span>Elevated Sky-Train (Light Green) &amp; Tunnel FX</span>
+        </div>
+        <div class="palette-chips">
+          <span class="chip"><span class="swatch" style="background:#86EFAC"></span>#86EFAC Hi</span>
+          <span class="chip"><span class="swatch" style="background:#4ADE80"></span>#4ADE80 Body</span>
+          <span class="chip"><span class="swatch" style="background:#22C55E"></span>#22C55E Trim</span>
+          <span class="chip"><span class="swatch" style="background:#FEF08A"></span>#FEF08A Glow Win</span>
+        </div>
+      `;
+      block.appendChild(header);
+
+      const grid = document.createElement("div");
+      grid.className = "sprite-grid";
+      grid.appendChild(createSpriteCard({
+        title: "Sky-Train (Dusk/Night Glow)",
+        filename: "sky_train.png",
+        canvas: skyTrainNightCanvas,
+        scale: 5,
+        nightBg: true
+      }));
+      grid.appendChild(createSpriteCard({
+        title: "Sky-Train (Daylight)",
+        filename: "sky_train_day.png",
+        canvas: skyTrainDayCanvas,
+        scale: 5
+      }));
+      grid.appendChild(createSpriteCard({
+        title: "Headlight Cone (45% → 0%)",
+        filename: "headlight_cone.png",
+        canvas: headlightConeCanvas,
+        scale: 4,
+        nightBg: true
+      }));
+      grid.appendChild(createSpriteCard({
+        title: "Rubber Connector Gangway",
+        filename: "gangway.png",
+        canvas: gangwayCanvas,
+        scale: 4
+      }));
+      grid.appendChild(createSpriteCard({
+        title: "Brake Sparks (4-Frame Sheet)",
+        filename: "brake_sparks_sheet.png",
+        canvas: brakeSparksCanvas,
+        scale: 5,
+        nightBg: true
+      }));
+      block.appendChild(grid);
+      container.appendChild(block);
+    }
+
+    // Populate 4 Metro Liveries Catalog
+    function renderMetroCatalog() {
+      const container = document.getElementById("metro-catalog");
+
+      for (const livery of LIVERIES) {
+        const a = metroAssets[livery.id];
+        const block = document.createElement("div");
+        block.className = "livery-block";
+
+        const header = document.createElement("div");
+        header.className = "livery-header";
+
+        const swatchesHtml = livery.swatches
+          .map(hex => `<span class="chip"><span class="swatch" style="background:${hex}"></span>${hex}</span>`)
+          .join("");
+
+        header.innerHTML = `
+          <div class="livery-title">
+            <span class="swatch" style="background:${livery.palette.bodyMain}; border-color:${livery.palette.trimStripe}"></span>
+            <span>${livery.name}</span>
+            <span class="badge">${livery.folder}/</span>
+            <span class="subtitle">${livery.tag}</span>
+          </div>
+          <div class="palette-chips">${swatchesHtml}</div>
+        `;
+        block.appendChild(header);
+
+        const grid = document.createElement("div");
+        grid.className = "sprite-grid";
+
+        grid.appendChild(createSpriteCard({
+          title: "Head Car (Closed / Open 2-Frame)",
+          filename: `${livery.id}_train_head_sheet.png`,
+          canvas: a.headSheet,
+          scale: 2
+        }));
+        grid.appendChild(createSpriteCard({
+          title: "Middle Car (Closed / Open 2-Frame)",
+          filename: `${livery.id}_train_mid_sheet.png`,
+          canvas: a.midSheet,
+          scale: 2
+        }));
+        grid.appendChild(createSpriteCard({
+          title: "Tail Car Mirrored (Closed / Open)",
+          filename: `${livery.id}_train_tail_sheet.png`,
+          canvas: a.tailSheet,
+          scale: 2
+        }));
+        grid.appendChild(createSpriteCard({
+          title: "Full 4-Car Consist — Doors Closed",
+          filename: `${livery.id}_consist_closed.png`,
+          canvas: a.consistClosed,
+          scale: 3,
+          wide: true
+        }));
+        grid.appendChild(createSpriteCard({
+          title: "Full 4-Car Consist — Doors Open",
+          filename: `${livery.id}_consist_open.png`,
+          canvas: a.consistOpen,
+          scale: 3,
+          wide: true
+        }));
+
+        block.appendChild(grid);
+        container.appendChild(block);
+      }
+    }
+
+    renderSpecialCatalog();
+    renderMetroCatalog();
+
+    // =========================================================================
+    // 7. ZIP EXPORT (Organized into metro_red/, metro_black/, metro_yellow/,
+    //    metro_brown/, sky_train/, fx/)
+    // =========================================================================
+    function canvasToBlob(canvas) {
+      return new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+    }
+
+    async function exportAllAsZip() {
+      if (typeof JSZip === "undefined") {
+        showToast("JSZip CDN unavailable offline — use individual PNG buttons.");
+        return;
+      }
+
+      const btn = document.getElementById("btn-download-zip");
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = "Packing ZIP...";
+
+      try {
+        const zip = new JSZip();
+
+        // 4 Metro livery folders
+        for (const livery of LIVERIES) {
+          const a = metroAssets[livery.id];
+          const dir = zip.folder(livery.folder);
+          dir.file("train_head_closed.png", await canvasToBlob(a.headClosed));
+          dir.file("train_head_open.png", await canvasToBlob(a.headOpen));
+          dir.file("train_head_sheet.png", await canvasToBlob(a.headSheet));
+          dir.file("train_mid_closed.png", await canvasToBlob(a.midClosed));
+          dir.file("train_mid_open.png", await canvasToBlob(a.midOpen));
+          dir.file("train_mid_sheet.png", await canvasToBlob(a.midSheet));
+          dir.file("train_tail_closed.png", await canvasToBlob(a.tailClosed));
+          dir.file("train_tail_open.png", await canvasToBlob(a.tailOpen));
+          dir.file("train_tail_sheet.png", await canvasToBlob(a.tailSheet));
+          dir.file("train_consist_closed.png", await canvasToBlob(a.consistClosed));
+          dir.file("train_consist_open.png", await canvasToBlob(a.consistOpen));
+        }
+
+        // Elevated Sky-Train folder
+        const skyDir = zip.folder("sky_train");
+        skyDir.file("sky_train.png", await canvasToBlob(skyTrainNightCanvas));
+        skyDir.file("sky_train_day.png", await canvasToBlob(skyTrainDayCanvas));
+        skyDir.file("sky_train_night.png", await canvasToBlob(skyTrainNightCanvas));
+        skyDir.file("sky_train_sheet.png", await canvasToBlob(skyTrainSheetCanvas));
+
+        // FX folder
+        const fxDir = zip.folder("fx");
+        fxDir.file("headlight_cone.png", await canvasToBlob(headlightConeCanvas));
+        fxDir.file("gangway.png", await canvasToBlob(gangwayCanvas));
+        fxDir.file("brake_sparks_sheet.png", await canvasToBlob(brakeSparksCanvas));
+
+        // Manifest metadata for clean Android/engine integration
+        const manifest = {
+          generator: "Multi-Line Metro & Sky-Train Pixel Forge",
+          metro: {
+            carSize: { width: 48, height: 16 },
+            gangwaySize: { width: 2, height: 16 },
+            consistLayout: ["train_tail", "gangway", "train_mid", "gangway", "train_mid", "gangway", "train_head"],
+            consistSize: { width: 198, height: 16 },
+            frames: ["closed", "open"],
+            liveries: LIVERIES.map(l => ({
+              id: l.id,
+              name: l.name,
+              folder: l.folder,
+              swatches: l.swatches
+            }))
+          },
+          skyTrain: {
+            size: { width: 36, height: 8 },
+            folder: "sky_train",
+            livery: "Light Green (#86EFAC / #4ADE80 / #22C55E, windows #FEF08A)"
+          },
+          fx: {
+            headlightCone: { file: "fx/headlight_cone.png", width: 48, height: 16, peakAlpha: 0.45 },
+            gangway: { file: "fx/gangway.png", width: 2, height: 16 },
+            brakeSparks: { file: "fx/brake_sparks_sheet.png", frameWidth: 8, frameHeight: 8, frames: 4 }
+          }
+        };
+        zip.file("manifest.json", JSON.stringify(manifest, null, 2));
+
+        const blob = await zip.generateAsync({ type: "blob" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "multi-line-metro-sky-train-pack.zip";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast("Exported multi-line-metro-sky-train-pack.zip (52 assets + manifest.json)");
+      } catch (err) {
+        console.error(err);
+        showToast("ZIP export failed: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+
+    // =========================================================================
+    // 8. WIRE INTERACTIVE CONTROLS
+    // =========================================================================
+    document.querySelectorAll(".livery-btn").forEach(btn => {
+      btn.addEventListener("click", () => selectLivery(btn.dataset.livery));
+    });
+
+    document.querySelectorAll(".time-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        timeMode = btn.dataset.time;
+        document.querySelectorAll(".time-btn").forEach(b => b.classList.toggle("active", b === btn));
+      });
+    });
+
+    document.querySelectorAll(".zoom-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const z = Number(btn.dataset.zoom);
+        applyZoom(z);
+        document.querySelectorAll(".zoom-btn").forEach(b => b.classList.toggle("active", b === btn));
+      });
+    });
+
+    document.getElementById("btn-auto-cycle").addEventListener("click", e => {
+      autoCycle = !autoCycle;
+      e.currentTarget.classList.toggle("active", autoCycle);
+      e.currentTarget.textContent = autoCycle ? "🔀 Auto-Schedule: ON" : "🔀 Auto-Schedule: OFF";
+    });
+
+    document.getElementById("btn-trigger-arrive").addEventListener("click", () => {
+      holdDoors = false;
+      document.getElementById("btn-toggle-doors").classList.remove("active");
+      resetArrival();
+    });
+
+    document.getElementById("btn-toggle-doors").addEventListener("click", e => {
+      holdDoors = !holdDoors;
+      e.currentTarget.classList.toggle("active", holdDoors);
+      if (holdDoors) {
+        sim.metroX = sim.metroStopX;
+        sim.metroSpeed = 0;
+        sim.phase = "DOORS_OPEN";
+        sim.doorsOpen = true;
+      }
+    });
+
+    document.getElementById("btn-pause").addEventListener("click", e => {
+      paused = !paused;
+      e.currentTarget.classList.toggle("active", paused);
+      e.currentTarget.textContent = paused ? "▶ Resume" : "⏸ Pause";
+    });
+
+    document.getElementById("btn-download-zip").addEventListener("click", exportAllAsZip);
+  })();
+  </script>
+</body>
+</html>

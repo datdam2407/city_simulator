@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tower Interior &amp; Micro-Character Pixel Forge</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #0d111a;
+      --panel: #161c2a;
+      --panel-2: #1d2538;
+      --border: #2c3852;
+      --text: #e8eef7;
+      --muted: #8e9eb9;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      display: grid;
+      place-items: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+      font-size: 12px;
+      color: #111827;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #27334d;
+      border-color: #465880;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: var(--accent-2);
+      border-color: #16a34a;
+      color: #052e16;
+    }
+
+    button.primary:hover { background: #4ade80; }
+
+    button.active {
+      background: var(--accent);
+      border-color: #7dd3fc;
+      color: #082f49;
+    }
+
+    main {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      grid-template-columns: 540px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1140px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #93c5fd;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .pixelated {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .checker {
+      background-color: #182030;
+      background-image:
+        linear-gradient(45deg, #222c42 25%, transparent 25%),
+        linear-gradient(-45deg, #222c42 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #222c42 75%),
+        linear-gradient(-45deg, transparent 75%, #222c42 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+    }
+
+    .tower-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .tower-frame {
+      padding: 10px;
+      border-radius: 12px;
+      background: #0b0f18;
+      border: 1px solid var(--border);
+      display: inline-grid;
+      place-items: center;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    /* Native 96x72 (2x2 rooms + 4px roof + 4px ground) zoomed strictly 5x = 480x360 */
+    #towerPreview {
+      width: 480px;
+      height: 360px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      display: block;
+    }
+
+    .toggles {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      padding: 10px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .toggle-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #121826;
+      border: 1px solid #2b3752;
+    }
+
+    .toggle-item input {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .legend {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      background: #121723;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      line-height: 1.45;
+    }
+
+    .legend-item strong {
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-bar button {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 13px;
+    }
+
+    .asset-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .asset-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .asset-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      word-break: break-all;
+    }
+
+    .asset-folder {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #0f172a;
+      color: #93c5fd;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .thumb-box {
+      height: 116px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 6px;
+    }
+
+    .asset-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .asset-dim {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .asset-foot button {
+      padding: 4px 9px;
+      font-size: 11.5px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">48×32</div>
+      <div>
+        <h1>Tower Interior &amp; Micro-Character Pixel Forge</h1>
+        <p>Layered 48×32 Rooms (BG + FG) · 8×12 Characters (48×14 Strips) · Animated FX · Manifest &amp; ZIP</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btnDownloadManifest">📄 rooms_manifest.json</button>
+      <button id="btnDownloadZip" class="primary">📦 Download All as ZIP</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT: LIVE 2x2 MINI TOWER PREVIEW (ZOOMED 5x) -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Live 2×2 Tower Preview (5× Zoom)</h2>
+        <span class="pill">BG → CHAR → FG → FX</span>
+      </div>
+
+      <div class="tower-stage">
+        <div class="tower-frame">
+          <!-- 96x72 native art pixels: 2 rooms wide (96px), 4px roof + 2 rooms tall (64px) + 4px street -->
+          <canvas id="towerPreview" class="pixelated" width="96" height="72"></canvas>
+        </div>
+
+        <div class="toggles">
+          <label class="toggle-item">
+            <input type="checkbox" id="chkShowFg" checked />
+            Show Foreground Layer
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chkAnimate" checked />
+            Animate Characters
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="chkNightGlow" />
+            Night Warm Glow
+          </label>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item">
+            <strong>F2 Left: office</strong><br />
+            <code>char_office</code> walks behind desks &amp; animated glowing monitors.
+          </div>
+          <div class="legend-item">
+            <strong>F2 Right: studio</strong><br />
+            <code>char_resident</code> walks behind rug edge &amp; corner plant.
+          </div>
+          <div class="legend-item">
+            <strong>F1 Left: coffee</strong><br />
+            <code>char_barista</code> works behind bar counter &amp; steaming espresso.
+          </div>
+          <div class="legend-item">
+            <strong>F1 Right: crew</strong><br />
+            <code>char_crew</code> patrols behind toolbox, A-frame ladder &amp; cone.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: EXPORT PANEL & SPRITE THUMBNAILS -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title">Export Panel (<span id="assetCount">0</span> Sprites)</h2>
+        <div class="filter-bar" id="filterBar"></div>
+      </div>
+      <div class="asset-grid" id="assetGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. CONSTANTS & CANVAS UTILITIES
+      // =========================================================================
+      const ROOM_W = 48;
+      const ROOM_H = 32;
+      const SLAB_Y = 28; // y = 28..31 (4px slab), interior y = 0..27 (28px height)
+
+      const CHAR_FW = 12;
+      const CHAR_FH = 14;
+      const CHAR_FRAMES = 4;
+      const CHAR_SHEET_W = CHAR_FW * CHAR_FRAMES; // 48x14
+
+      function makeCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        return c;
+      }
+
+      function rect(ctx, x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x | 0, y | 0, w | 0, h | 0);
+      }
+
+      function px(ctx, x, y, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x | 0, y | 0, 1, 1);
+      }
+
+      /** Draws the structural 4px floor slab (#5E6D7E + 1px highlight) and 2px side dividers (#3B4654). */
+      function drawRoomShell(ctx) {
+        // Side dividers (2px each side in #3B4654 with subtle inner edge)
+        rect(ctx, 0, 0, 2, SLAB_Y, '#3B4654');
+        rect(ctx, 1, 0, 1, SLAB_Y, '#2E3743');
+        rect(ctx, ROOM_W - 2, 0, 2, SLAB_Y, '#3B4654');
+        rect(ctx, ROOM_W - 2, 0, 1, SLAB_Y, '#495666');
+
+        // 4px structural floor slab (y = 28..31)
+        rect(ctx, 0, SLAB_Y, ROOM_W, 1, '#7D8FA3');     // 1px top highlight
+        rect(ctx, 0, SLAB_Y + 1, ROOM_W, 2, '#5E6D7E'); // 2px main steel/concrete core
+        rect(ctx, 0, SLAB_Y + 3, ROOM_W, 1, '#3B4654'); // 1px underside shadow
+      }
+
+      // =========================================================================
+      // 2. ROOM SPRITES (48x32 BG + 48x32 FG FOR DEPTH LAYERING)
+      // =========================================================================
+
+      // --- 2A. COFFEE ROOM ---
+      function generateCoffeeRoom() {
+        const bg = makeCanvas(ROOM_W, ROOM_H);
+        const b = bg.getContext('2d');
+
+        // Warm wood vertical plank wall (#E9C79B / #DFB47F)
+        for (let x = 2; x < ROOM_W - 2; x++) {
+          const plank = ((x - 2) / 4) | 0;
+          const isSeam = (x - 2) % 4 === 0;
+          const col = isSeam ? '#CFA16A' : (plank % 2 === 0 ? '#E9C79B' : '#DFB47F');
+          rect(b, x, 0, 1, SLAB_Y, col);
+        }
+        // Dark wood wainscoting along lower wall
+        rect(b, 2, 22, 44, 6, '#B88454');
+        rect(b, 2, 22, 44, 1, '#8D5B34');
+        rect(b, 2, 27, 44, 1, '#8D5B34');
+
+        // Warm hanging lamps (#FFE082) at x=10 and x=37
+        for (const lx of [10, 37]) {
+          rect(b, lx, 0, 1, 3, '#3B4654');       // cord
+          rect(b, lx - 2, 3, 5, 1, '#5D4037');   // shade top
+          rect(b, lx - 3, 4, 7, 1, '#795548');   // shade rim
+          rect(b, lx - 1, 5, 3, 1, '#FFE082');   // warm bulb glow
+          px(b, lx, 5, '#FFF8E1');               // filament core
+        }
+
+        // Pixel CAFE sign board (x=15..33, y=3..9)
+        rect(b, 15, 3, 19, 7, '#4A3122');
+        rect(b, 16, 4, 17, 5, '#2C1E16');
+        // Tiny 3x3 pixel letters: C A F E
+        const cafeText = [
+          '.CC..A..FFF.EEE.',
+          'C...A.A.F...E...',
+          'C...AAA.FF..EE..',
+          'C...A.A.F...E...',
+          '.CC.A.A.F...EEE.',
+        ];
+        for (let y = 0; y < cafeText.length; y++) {
+          for (let x = 0; x < cafeText[y].length; x++) {
+            if (cafeText[y][x] !== '.') px(b, 16 + x, 4 + y, '#FFE082');
+          }
+        }
+
+        // Floating wooden wall shelf with espresso cups (x=5..20, y=13..14)
+        rect(b, 5, 14, 16, 1, '#7B4E2D');
+        rect(b, 5, 13, 16, 1, '#A66E44');
+        // Cups on shelf
+        rect(b, 7, 11, 2, 2, '#FFFFFF');  px(b, 9, 12, '#CBD5E1');
+        rect(b, 11, 11, 2, 2, '#E74C3C'); px(b, 13, 12, '#C0392B');
+        rect(b, 15, 11, 2, 2, '#3498DB'); px(b, 17, 12, '#2980B9');
+        // Wall menu poster right side
+        rect(b, 27, 12, 9, 7, '#4A3122');
+        rect(b, 28, 13, 7, 5, '#2E3B32');
+        rect(b, 29, 14, 5, 1, '#D9F99D');
+        rect(b, 29, 16, 4, 1, '#FDE68A');
+
+        drawRoomShell(b);
+
+        // FOREGROUND (transparent bg): Dark wood bar counter, silver espresso machine, 2 bar stools
+        const fg = makeCanvas(ROOM_W, ROOM_H);
+        const f = fg.getContext('2d');
+
+        // Dark wood bar counter (#A66E44) x=6..30, y=19..27
+        rect(f, 5, 19, 26, 2, '#C48B5C'); // counter top highlight
+        rect(f, 5, 20, 26, 1, '#8C5832'); // bevel
+        rect(f, 6, 21, 24, 7, '#A66E44'); // front body
+        rect(f, 8, 22, 8, 4, '#8A5733');  // left recessed panel
+        rect(f, 19, 22, 9, 4, '#8A5733'); // right recessed panel
+        rect(f, 6, 27, 24, 1, '#5D3A21'); // kickplate
+
+        // Silver espresso machine on counter (x=10..17, y=14..18) -> steam FX sits at x=10, y=6!
+        rect(f, 10, 14, 8, 5, '#94A3B8');
+        rect(f, 10, 14, 8, 1, '#E2E8F0'); // chrome top
+        rect(f, 11, 15, 6, 1, '#CBD5E1');
+        rect(f, 12, 16, 4, 2, '#334155'); // brew bay
+        px(f, 13, 17, '#FFFFFF');         // little mug under spout
+        px(f, 14, 17, '#FFFFFF');
+        px(f, 16, 15, '#EF4444');         // power LED
+
+        // Pastry glass display dome on counter (x=21..27, y=16..18)
+        rect(f, 21, 18, 7, 1, '#E2E8F0');
+        rect(f, 22, 16, 5, 2, 'rgba(224,242,254,0.65)');
+        rect(f, 23, 17, 3, 1, '#D97706'); // croissant
+
+        // 2 bar stools (x=33..37 & x=40..44, y=21..27)
+        for (const sx of [33, 40]) {
+          rect(f, sx, 21, 5, 2, '#8D5B34');
+          rect(f, sx, 21, 5, 1, '#C48B5C'); // cushion top
+          rect(f, sx + 1, 23, 1, 5, '#334155');
+          rect(f, sx + 3, 23, 1, 5, '#334155');
+          rect(f, sx + 1, 25, 3, 1, '#64748B'); // footrest rung
+        }
+
+        return { bg, fg };
+      }
+
+      // --- 2B. OFFICE ROOM ---
+      function generateOfficeRoom() {
+        const bg = makeCanvas(ROOM_W, ROOM_H);
+        const b = bg.getContext('2d');
+
+        // Clean blue-gray wall (#C9D8E8)
+        rect(b, 2, 0, 44, SLAB_Y, '#C9D8E8');
+        rect(b, 2, 22, 44, 6, '#B8C9DC');
+        rect(b, 2, 22, 44, 1, '#9EB4CB');
+
+        // White ceiling LED strips (y=1..2)
+        rect(b, 7, 1, 13, 2, '#FFFFFF');
+        rect(b, 8, 2, 11, 1, '#E0F2FE');
+        rect(b, 28, 1, 13, 2, '#FFFFFF');
+        rect(b, 29, 2, 11, 1, '#E0F2FE');
+
+        // Glass office window (x=6..21, y=5..15)
+        rect(b, 6, 5, 16, 11, '#5D728A');
+        rect(b, 7, 6, 14, 9, '#93C5E8');
+        rect(b, 8, 7, 3, 7, '#BAE6FD');  // glass reflection
+        rect(b, 14, 6, 1, 9, '#5D728A'); // vertical mullion
+        rect(b, 7, 12, 14, 3, '#7BAED4'); // distant skyline band
+
+        // Wall KPI chart (x=25..33, y=6..13)
+        rect(b, 25, 6, 9, 8, '#64748B');
+        rect(b, 26, 7, 7, 6, '#F8FAFC');
+        rect(b, 27, 11, 1, 1, '#3B82F6');
+        rect(b, 29, 10, 1, 2, '#22C55E');
+        rect(b, 31, 8, 1, 4, '#10B981');
+
+        // Light green 3-drawer filing cabinet (#8FB3A8) x=37..44, y=14..27
+        rect(b, 37, 14, 8, 14, '#8FB3A8');
+        rect(b, 37, 14, 8, 1, '#A9CCC1'); // top bevel
+        rect(b, 44, 14, 1, 14, '#6E9489');
+        for (const dy of [15, 19, 23]) {
+          rect(b, 38, dy, 6, 3, '#7FA69B');
+          rect(b, 40, dy + 1, 2, 1, '#E2E8F0'); // chrome drawer handle
+        }
+
+        // Background potted office plant (x=3..6, y=17..27)
+        rect(b, 3, 23, 4, 5, '#B45309');
+        rect(b, 3, 23, 4, 1, '#D97706');
+        rect(b, 3, 18, 4, 5, '#2E7D32');
+        px(b, 4, 17, '#4CAF50');
+        px(b, 5, 19, '#4CAF50');
+
+        drawRoomShell(b);
+
+        // FOREGROUND (transparent bg): 2 white-gray desks (#E8EEF2) + dark blue monitors (#34495E)
+        const fg = makeCanvas(ROOM_W, ROOM_H);
+        const f = fg.getContext('2d');
+
+        for (const dx of [7, 22]) {
+          // Desk top & front panel (#E8EEF2)
+          rect(f, dx, 20, 13, 2, '#FFFFFF');
+          rect(f, dx, 21, 13, 1, '#CBD5E1');
+          rect(f, dx + 1, 22, 11, 4, '#E8EEF2');
+          rect(f, dx + 1, 22, 1, 6, '#94A3B8'); // left leg
+          rect(f, dx + 11, 22, 1, 6, '#64748B'); // right leg
+
+          // Dark blue desktop monitor (#34495E) sitting at dx+3..dx+9, y=14..19
+          rect(f, dx + 3, 14, 7, 5, '#34495E');
+          rect(f, dx + 4, 15, 5, 3, '#1E293B'); // dark screen area (animated by fx_office_screens!)
+          rect(f, dx + 6, 19, 1, 1, '#475569'); // monitor stand neck
+          rect(f, dx + 5, 19, 3, 1, '#64748B'); // stand base
+          // Tiny coffee cup / mouse on desk
+          px(f, dx + 11, 19, '#E2E8F0');
+        }
+
+        return { bg, fg };
+      }
+
+      // --- 2C. STUDIO APARTMENT ---
+      function generateStudioRoom() {
+        const bg = makeCanvas(ROOM_W, ROOM_H);
+        const b = bg.getContext('2d');
+
+        // Warm cream wallpaper (#F5E5B8) with subtle vertical stripes
+        for (let x = 2; x < ROOM_W - 2; x++) {
+          rect(b, x, 0, 1, SLAB_Y, x % 3 === 0 ? '#EFE0AF' : '#F5E5B8');
+        }
+        // Wood baseboard (#C9A66B)
+        rect(b, 2, 25, 44, 3, '#C9A66B');
+        rect(b, 2, 25, 44, 1, '#A8844A');
+
+        // Warm ceiling flush lamp
+        rect(b, 21, 0, 6, 1, '#785A3A');
+        rect(b, 22, 1, 4, 2, '#FFE082');
+
+        // 2 tiny framed wall paintings (x=8..15, y=5..11 and x=19..26, y=6..11)
+        rect(b, 8, 5, 8, 7, '#8D5B34');
+        rect(b, 9, 6, 6, 5, '#93C5FD'); // sky
+        rect(b, 9, 9, 6, 2, '#4ADE80'); // meadow
+        px(b, 13, 7, '#FDE047');        // sun
+
+        rect(b, 19, 6, 8, 6, '#8D5B34');
+        rect(b, 20, 7, 6, 4, '#FDBA74'); // sunset sky
+        rect(b, 20, 9, 6, 2, '#7C3AED'); // hills
+        px(b, 22, 8, '#FEF08A');
+
+        // Single bed against wall (x=4..24, y=18..27)
+        rect(b, 4, 16, 2, 12, '#8D5B34');  // tall wood headboard
+        rect(b, 23, 21, 2, 7, '#8D5B34');  // footboard
+        rect(b, 6, 23, 17, 3, '#A66E44');  // bed frame
+        rect(b, 6, 20, 5, 3, '#FFFFFF');   // white pillow & top sheet
+        rect(b, 6, 20, 4, 1, '#E2E8F0');
+        // Bright blue/red blanket
+        rect(b, 11, 20, 12, 4, '#3B82F6');
+        rect(b, 11, 20, 12, 1, '#60A5FA');
+        rect(b, 11, 22, 12, 1, '#EF4444'); // red accent stripe
+        rect(b, 11, 23, 12, 1, '#2563EB');
+
+        // Nightstand + bedside lamp (x=27..33, y=21..27)
+        rect(b, 27, 21, 7, 7, '#A66E44');
+        rect(b, 27, 21, 7, 1, '#C48B5C');
+        rect(b, 28, 23, 5, 2, '#8A5733');
+        px(b, 30, 24, '#FDE68A'); // drawer knob
+        // Lamp
+        rect(b, 30, 19, 1, 2, '#64748B');
+        rect(b, 28, 16, 5, 3, '#FFE082');
+        rect(b, 29, 16, 3, 1, '#FFF8E1');
+
+        drawRoomShell(b);
+
+        // FOREGROUND (transparent bg): Small cozy rug edge + corner potted plant
+        const fg = makeCanvas(ROOM_W, ROOM_H);
+        const f = fg.getContext('2d');
+
+        // Small rug edge (x=10..31, y=26..27)
+        rect(f, 10, 26, 22, 2, '#E07A5F');
+        rect(f, 11, 26, 20, 1, '#F2CC8F');
+        for (let rx = 12; rx < 30; rx += 3) px(f, rx, 27, '#F4F1DE');
+
+        // Lush corner potted plant (x=37..44, y=15..27)
+        rect(f, 38, 22, 5, 6, '#C25B3A');
+        rect(f, 37, 22, 7, 1, '#D97757'); // pot rim
+        rect(f, 42, 23, 1, 5, '#9A3F25'); // pot shadow
+        rect(f, 39, 17, 3, 5, '#1E8449');
+        rect(f, 37, 18, 2, 3, '#27AE60');
+        rect(f, 42, 17, 2, 3, '#27AE60');
+        rect(f, 39, 15, 3, 2, '#2ECC71');
+        px(f, 38, 16, '#2ECC71');
+        px(f, 42, 16, '#2ECC71');
+
+        return { bg, fg };
+      }
+
+      // --- 2D. CREW / MAINTENANCE ROOM ---
+      function generateCrewRoom() {
+        const bg = makeCanvas(ROOM_W, ROOM_H);
+        const b = bg.getContext('2d');
+
+        // Industrial concrete wall (#B2BCC7) with panel seams
+        rect(b, 2, 0, 44, SLAB_Y, '#B2BCC7');
+        for (const seamX of [16, 32]) {
+          rect(b, seamX, 0, 1, 25, '#9BA7B4');
+          px(b, seamX - 1, 3, '#7F8C9B');
+          px(b, seamX + 1, 3, '#7F8C9B');
+        }
+        rect(b, 2, 12, 44, 1, '#A4B0BD');
+
+        // Yellow-and-black hazard stripe floor trim (#F1C40F / #2C3E50) y=25..27
+        for (let y = 25; y < SLAB_Y; y++) {
+          for (let x = 2; x < ROOM_W - 2; x++) {
+            const stripe = ((x + y) >> 1) & 1;
+            px(b, x, y, stripe === 0 ? '#F1C40F' : '#2C3E50');
+          }
+        }
+        rect(b, 2, 24, 44, 1, '#3B4654');
+
+        // Industrial hanging bulb (x=24, y=0..6)
+        rect(b, 24, 0, 1, 3, '#2C3E50');
+        rect(b, 22, 3, 5, 1, '#475569');
+        rect(b, 23, 4, 3, 2, '#FFE082');
+        px(b, 24, 4, '#FFFFFF');
+
+        // Brown/steel utility lockers (x=4..14, y=10..24)
+        rect(b, 4, 10, 5, 15, '#7F5539');  // brown locker
+        rect(b, 5, 11, 3, 1, '#4A3122');   // vents
+        rect(b, 5, 13, 3, 1, '#4A3122');
+        px(b, 8, 17, '#CBD5E1');           // latch
+        rect(b, 9, 10, 6, 15, '#607D8B');  // steel locker
+        rect(b, 10, 11, 4, 1, '#37474F');
+        rect(b, 10, 13, 4, 1, '#37474F');
+        px(b, 14, 17, '#E2E8F0');
+
+        // Wall pegboard tool rack (x=19..35, y=8..16)
+        rect(b, 19, 8, 17, 9, '#64748B');
+        rect(b, 20, 9, 15, 7, '#475569');
+        // Wrench
+        rect(b, 22, 10, 1, 5, '#CBD5E1');
+        rect(b, 21, 10, 3, 1, '#E2E8F0');
+        // Hammer
+        rect(b, 27, 11, 1, 4, '#B45309');
+        rect(b, 26, 10, 3, 2, '#CBD5E1');
+        // Screwdriver
+        rect(b, 32, 10, 1, 2, '#EF4444');
+        rect(b, 32, 12, 1, 3, '#E2E8F0');
+
+        drawRoomShell(b);
+
+        // FOREGROUND (transparent bg): Red toolbox, yellow A-frame step ladder, orange traffic cone
+        const fg = makeCanvas(ROOM_W, ROOM_H);
+        const f = fg.getContext('2d');
+
+        // Red toolbox (#E74C3C) x=6..14, y=21..27
+        rect(f, 8, 21, 5, 1, '#CBD5E1');  // top handle
+        px(f, 8, 22, '#94A3B8');
+        px(f, 12, 22, '#94A3B8');
+        rect(f, 6, 22, 9, 6, '#E74C3C');
+        rect(f, 6, 22, 9, 1, '#FF6B6B');  // top lid highlight
+        rect(f, 6, 24, 9, 1, '#B91C1C');  // lid seam
+        rect(f, 9, 24, 3, 1, '#F8FAFC');  // metal latch
+
+        // Yellow A-frame step ladder (#F39C12) x=23..31, y=15..27
+        rect(f, 26, 15, 3, 2, '#F59E0B'); // top platform
+        for (let i = 0; i < 11; i++) {
+          const lx = 26 - ((i * 3) / 10 | 0);
+          const rx = 28 + ((i * 3) / 10 | 0);
+          const y = 17 + i;
+          px(f, lx, y, '#F39C12');
+          px(f, rx, y, '#D68910');
+          if (i % 3 === 1) {
+            rect(f, lx + 1, y, rx - lx - 1, 1, '#FDE047'); // step treads
+          }
+        }
+
+        // Orange traffic cone (#E67E22) x=37..42, y=21..27
+        rect(f, 37, 26, 6, 2, '#D35400'); // heavy base
+        rect(f, 38, 24, 4, 2, '#E67E22');
+        rect(f, 38, 23, 4, 1, '#FFFFFF'); // white reflective band
+        rect(f, 39, 21, 2, 2, '#E67E22');
+
+        return { bg, fg };
+      }
+
+      // =========================================================================
+      // 3. ANIMATED FX SPRITES (fx/)
+      // =========================================================================
+
+      /** 3-frame 8x8 rising steam animation (24x8 PNG) aligned above the coffee espresso machine. */
+      function generateCoffeeSteamFx() {
+        const c = makeCanvas(24, 8);
+        const ctx = c.getContext('2d');
+        const frames = [
+          [
+            '........',
+            '....1...',
+            '...1....',
+            '....2...',
+            '...2....',
+            '..3.....',
+            '...3....',
+            '........',
+          ],
+          [
+            '...1....',
+            '....1...',
+            '...2....',
+            '..2.....',
+            '...3....',
+            '....3...',
+            '..3.....',
+            '........',
+          ],
+          [
+            '....1...',
+            '...1....',
+            '..2.....',
+            '...2....',
+            '....3...',
+            '...3....',
+            '....3...',
+            '........',
+          ],
+        ];
+        const alphaMap = {
+          '1': 'rgba(255,255,255,0.35)',
+          '2': 'rgba(255,255,255,0.62)',
+          '3': 'rgba(255,255,255,0.88)',
+        };
+        frames.forEach((mat, fi) => {
+          const ox = fi * 8;
+          for (let y = 0; y < 8; y++) {
+            for (let x = 0; x < 8; x++) {
+              const col = alphaMap[mat[y][x]];
+              if (col) px(ctx, ox + x, y, col);
+            }
+          }
+        });
+        return c;
+      }
+
+      /** 2-frame 48x32 glowing office monitor screen overlay (96x32 PNG) aligned 1:1 with room_office_fg. */
+      function generateOfficeScreensFx() {
+        const c = makeCanvas(ROOM_W * 2, ROOM_H);
+        const ctx = c.getContext('2d');
+        for (let fi = 0; fi < 2; fi++) {
+          const ox = fi * ROOM_W;
+          for (const dx of [7, 22]) {
+            const sx = ox + dx + 4;
+            const sy = 15;
+            // Subtle cyan screen glow
+            rect(ctx, sx, sy, 5, 3, fi === 0 ? '#38BDF8' : '#22D3EE');
+            // Scrolling code / dashboard pixel bars
+            rect(ctx, sx, sy, fi === 0 ? 3 : 4, 1, '#E0F2FE');
+            rect(ctx, sx + (fi === 0 ? 1 : 0), sy + 1, 3, 1, '#BAE6FD');
+            rect(ctx, sx, sy + 2, fi === 0 ? 4 : 2, 1, '#7DD3FC');
+          }
+        }
+        return c;
+      }
+
+      // =========================================================================
+      // 4. MICRO-CHARACTER ARCHETYPES (48x14 = 4 walk frames of 12x14 each)
+      //    8x12 character inside 12x14 frame, anchored at y=13 (feet touch floor)
+      //    Head: ~6x5px (x=3..8, y=2..6), Body: ~6x5px (x=3..8, y=7..11), Legs: 2px (y=12..13)
+      // =========================================================================
+      const OUTLINE = '#1E2530';
+
+      function generateCharacterStrip(spec) {
+        const c = makeCanvas(CHAR_SHEET_W, CHAR_FH);
+        const ctx = c.getContext('2d');
+
+        // 4 walk poses: contact-L, bob-up, contact-R, bob-up
+        const poses = [
+          { bobY: 0,  legMode: 'left'  },
+          { bobY: -1, legMode: 'pass'  },
+          { bobY: 0,  legMode: 'right' },
+          { bobY: -1, legMode: 'pass'  },
+        ];
+
+        poses.forEach((pose, fi) => {
+          const ox = fi * CHAR_FW;
+          const by = pose.bobY;
+
+          // --- Silhouette Outline (high contrast against bright room walls) ---
+          rect(ctx, ox + 2, 2 + by, 8, 5, OUTLINE);  // head outline
+          rect(ctx, ox + 3, 1 + by, 6, 1, OUTLINE);  // crown top outline
+          rect(ctx, ox + 2, 7 + by, 8, 5, OUTLINE);  // torso + arms outline
+
+          // --- Head (6x5px: x=3..8, y=2..6) ---
+          rect(ctx, ox + 3, 2 + by, 6, 5, spec.skin);
+          rect(ctx, ox + 3, 2 + by, 6, 1, spec.skinHi);
+          // Crisp 1px eyes facing 3/4 right
+          px(ctx, ox + 5, 4 + by, OUTLINE);
+          px(ctx, ox + 7, 4 + by, OUTLINE);
+
+          // --- Hair / Hat layer ---
+          if (spec.hat === 'barista_cap') {
+            rect(ctx, ox + 3, 1 + by, 6, 2, '#4E342E');
+            rect(ctx, ox + 3, 1 + by, 5, 1, '#6D4C41');
+            rect(ctx, ox + 6, 2 + by, 4, 1, '#3E2723'); // cap visor
+          } else if (spec.hat === 'hard_hat') {
+            rect(ctx, ox + 3, 1 + by, 6, 2, '#F1C40F');
+            rect(ctx, ox + 4, 1 + by, 3, 1, '#FEF08A'); // dome shine
+            rect(ctx, ox + 2, 2 + by, 8, 1, '#D4AC0D'); // safety brim
+          } else {
+            // Styled hair
+            rect(ctx, ox + 3, 1 + by, 6, 2, spec.hair);
+            px(ctx, ox + 3, 3 + by, spec.hair);
+          }
+
+          // --- Torso (6x5px: x=3..8, y=7..11) + swinging arms ---
+          rect(ctx, ox + 3, 7 + by, 6, 5, spec.shirt);
+          rect(ctx, ox + 3, 7 + by, 2, 4, spec.shirtHi);
+
+          // Outfit details per archetype
+          if (spec.id === 'char_barista') {
+            // Brown apron over crisp white shirt
+            rect(ctx, ox + 4, 8 + by, 4, 4, '#6D4C41');
+            rect(ctx, ox + 5, 8 + by, 2, 3, '#8D6E63');
+            px(ctx, ox + 5, 7 + by, '#6D4C41'); // neck strap
+          } else if (spec.id === 'char_office') {
+            // White shirt collar + bright red tie on navy suit
+            rect(ctx, ox + 5, 7 + by, 2, 2, '#FFFFFF');
+            rect(ctx, ox + 6, 7 + by, 1, 4, '#E74C3C');
+          } else if (spec.id === 'char_crew') {
+            // Neon high-vis safety vest with silver reflective stripes
+            rect(ctx, ox + 3, 7 + by, 6, 4, '#A3E635');
+            rect(ctx, ox + 3, 9 + by, 6, 1, '#F1F5F9'); // horizontal reflective band
+            px(ctx, ox + 4, 7 + by, '#F1F5F9');
+            px(ctx, ox + 7, 7 + by, '#F1F5F9');
+          }
+
+          // Hands swinging on sides
+          const lHandY = pose.legMode === 'left' ? 10 : pose.legMode === 'right' ? 9 : 10;
+          const rHandY = pose.legMode === 'right' ? 10 : pose.legMode === 'left' ? 9 : 10;
+          px(ctx, ox + 2, lHandY + by, spec.skin);
+          px(ctx, ox + 9, rHandY + by, spec.skin);
+
+          // --- Legs (2px tall, anchored to y=13) ---
+          if (pose.legMode === 'left') {
+            rect(ctx, ox + 3, 12, 2, 1, spec.pants);
+            rect(ctx, ox + 3, 13, 2, 1, OUTLINE);
+            rect(ctx, ox + 7, 12, 2, 1, spec.pantsShd);
+            rect(ctx, ox + 7, 13, 2, 1, OUTLINE);
+          } else if (pose.legMode === 'right') {
+            rect(ctx, ox + 4, 12, 2, 1, spec.pantsShd);
+            rect(ctx, ox + 4, 13, 2, 1, OUTLINE);
+            rect(ctx, ox + 8, 12, 2, 1, spec.pants);
+            rect(ctx, ox + 8, 13, 2, 1, OUTLINE);
+          } else {
+            rect(ctx, ox + 4, 11, 2, 2, spec.pants);
+            rect(ctx, ox + 4, 13, 2, 1, OUTLINE);
+            rect(ctx, ox + 6, 11, 2, 2, spec.pantsShd);
+            rect(ctx, ox + 6, 12, 2, 1, OUTLINE);
+          }
+        });
+
+        return c;
+      }
+
+      const CHARACTER_SPECS = [
+        {
+          id: 'char_barista',
+          room: 'coffee',
+          hat: 'barista_cap',
+          skin: '#F1C27D', skinHi: '#FFDBAC',
+          hair: '#3E2723',
+          shirt: '#F8FAFC', shirtHi: '#FFFFFF',
+          pants: '#334155', pantsShd: '#1E293B',
+        },
+        {
+          id: 'char_office',
+          room: 'office',
+          hat: 'none',
+          skin: '#F5CBA7', skinHi: '#FDEBD0',
+          hair: '#1E293B',
+          shirt: '#2C3E50', shirtHi: '#34495E',
+          pants: '#1E293B', pantsShd: '#0F172A',
+        },
+        {
+          id: 'char_resident',
+          room: 'studio',
+          hat: 'none',
+          skin: '#E0AC69', skinHi: '#F1C27D',
+          hair: '#6D4C41',
+          shirt: '#E85D75', shirtHi: '#F48FB1',
+          pants: '#2E6DA4', pantsShd: '#1D4E89',
+        },
+        {
+          id: 'char_crew',
+          room: 'crew',
+          hat: 'hard_hat',
+          skin: '#F1C27D', skinHi: '#FFDBAC',
+          hair: '#4A3122',
+          shirt: '#334155', shirtHi: '#475569',
+          pants: '#2B4C7E', pantsShd: '#1E3A5F',
+        },
+      ];
+
+      // =========================================================================
+      // 5. GENERATE ALL ASSETS & MANIFEST
+      // =========================================================================
+      const coffee = generateCoffeeRoom();
+      const office = generateOfficeRoom();
+      const studio = generateStudioRoom();
+      const crew   = generateCrewRoom();
+
+      const fxSteam   = generateCoffeeSteamFx();
+      const fxScreens = generateOfficeScreensFx();
+
+      const roomsMap = { coffee, office, studio, crew };
+      const charCanvases = new Map();
+      for (const spec of CHARACTER_SPECS) {
+        charCanvases.set(spec.id, generateCharacterStrip(spec));
+      }
+
+      const ALL_ASSETS = [
+        { folder: 'rooms',      name: 'room_coffee_bg.png',     canvas: coffee.bg,  desc: '48×32 · Coffee BG' },
+        { folder: 'rooms',      name: 'room_coffee_fg.png',     canvas: coffee.fg,  desc: '48×32 · Coffee FG' },
+        { folder: 'rooms',      name: 'room_office_bg.png',     canvas: office.bg,  desc: '48×32 · Office BG' },
+        { folder: 'rooms',      name: 'room_office_fg.png',     canvas: office.fg,  desc: '48×32 · Office FG' },
+        { folder: 'rooms',      name: 'room_studio_bg.png',     canvas: studio.bg,  desc: '48×32 · Studio BG' },
+        { folder: 'rooms',      name: 'room_studio_fg.png',     canvas: studio.fg,  desc: '48×32 · Studio FG' },
+        { folder: 'rooms',      name: 'room_crew_bg.png',       canvas: crew.bg,    desc: '48×32 · Crew BG' },
+        { folder: 'rooms',      name: 'room_crew_fg.png',       canvas: crew.fg,    desc: '48×32 · Crew FG' },
+        { folder: 'characters', name: 'char_barista.png',       canvas: charCanvases.get('char_barista'),  desc: '48×14 · 4f Walk' },
+        { folder: 'characters', name: 'char_office.png',        canvas: charCanvases.get('char_office'),   desc: '48×14 · 4f Walk' },
+        { folder: 'characters', name: 'char_resident.png',      canvas: charCanvases.get('char_resident'), desc: '48×14 · 4f Walk' },
+        { folder: 'characters', name: 'char_crew.png',          canvas: charCanvases.get('char_crew'),     desc: '48×14 · 4f Walk' },
+        { folder: 'fx',         name: 'fx_coffee_steam.png',    canvas: fxSteam,    desc: '24×8 · 3f Steam' },
+        { folder: 'fx',         name: 'fx_office_screens.png',  canvas: fxScreens,  desc: '96×32 · 2f Glow' },
+      ];
+
+      function buildManifestJson() {
+        return JSON.stringify({
+          version: 1,
+          layerDrawOrder: ['bg', 'characters', 'fg', 'fx'],
+          roomTile: {
+            width: ROOM_W,
+            height: ROOM_H,
+            interiorHeight: SLAB_Y,
+            slabHeight: ROOM_H - SLAB_Y,
+            sideDividerWidth: 2,
+            floorWalkY: SLAB_Y - 1,
+          },
+          characterSprite: {
+            sheetWidth: CHAR_SHEET_W,
+            sheetHeight: CHAR_FH,
+            frameWidth: CHAR_FW,
+            frameHeight: CHAR_FH,
+            frames: CHAR_FRAMES,
+            fps: 8,
+            anchorFootY: 13,
+          },
+          rooms: [
+            {
+              id: 'coffee',
+              bg: 'rooms/room_coffee_bg.png',
+              fg: 'rooms/room_coffee_fg.png',
+              character: 'characters/char_barista.png',
+              fx: [{ file: 'fx/fx_coffee_steam.png', frameWidth: 8, frameHeight: 8, frames: 3, fps: 4, offsetX: 10, offsetY: 6 }],
+            },
+            {
+              id: 'office',
+              bg: 'rooms/room_office_bg.png',
+              fg: 'rooms/room_office_fg.png',
+              character: 'characters/char_office.png',
+              fx: [{ file: 'fx/fx_office_screens.png', frameWidth: 48, frameHeight: 32, frames: 2, fps: 2, offsetX: 0, offsetY: 0 }],
+            },
+            {
+              id: 'studio',
+              bg: 'rooms/room_studio_bg.png',
+              fg: 'rooms/room_studio_fg.png',
+              character: 'characters/char_resident.png',
+              fx: [],
+            },
+            {
+              id: 'crew',
+              bg: 'rooms/room_crew_bg.png',
+              fg: 'rooms/room_crew_fg.png',
+              character: 'characters/char_crew.png',
+              fx: [],
+            },
+          ],
+        }, null, 2);
+      }
+
+      // =========================================================================
+      // 6. LIVE 2x2 MINI TOWER PREVIEW (96x72 ZOOMED 5x = 480x360)
+      // =========================================================================
+      const previewCanvas = document.getElementById('towerPreview');
+      const pctx = previewCanvas.getContext('2d');
+      pctx.imageSmoothingEnabled = false;
+
+      const chkShowFg    = document.getElementById('chkShowFg');
+      const chkAnimate   = document.getElementById('chkAnimate');
+      const chkNightGlow = document.getElementById('chkNightGlow');
+
+      // 2x2 mini-tower layout (y=4..35 top floor, y=36..67 ground floor)
+      const TOWER_SLOTS = [
+        { room: 'office', x: 0,      y: 4,  charId: 'char_office',   minX: 4, maxX: 30 },
+        { room: 'studio', x: ROOM_W, y: 4,  charId: 'char_resident', minX: 4, maxX: 32 },
+        { room: 'coffee', x: 0,      y: 36, charId: 'char_barista',  minX: 4, maxX: 32 },
+        { room: 'crew',   x: ROOM_W, y: 36, charId: 'char_crew',     minX: 4, maxX: 33 },
+      ];
+
+      // Patrolling micro-character agents
+      const actors = TOWER_SLOTS.map((slot, idx) => ({
+        slot,
+        x: slot.minX + 6 + idx * 4,
+        dir: idx % 2 === 0 ? 1 : -1,
+        speed: 11 + idx * 1.5,
+        animAccum: 0,
+        frame: 0,
+      }));
+
+      let clockSec = 0;
+
+      function drawWarmHalo(ctx, cx, cy, r, rgbaCore) {
+        const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, r);
+        g.addColorStop(0, rgbaCore);
+        g.addColorStop(1, 'rgba(255, 224, 130, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect((cx - r) | 0, (cy - r) | 0, (r * 2) | 0, (r * 2) | 0);
+      }
+
+      function renderTowerPreview() {
+        const showFg = chkShowFg.checked;
+        const night = chkNightGlow.checked;
+
+        pctx.clearRect(0, 0, 96, 72);
+
+        // Roof structural cap (y=0..3)
+        rect(pctx, 0, 0, 96, 1, '#7D8FA3');
+        rect(pctx, 0, 1, 96, 2, '#5E6D7E');
+        rect(pctx, 0, 3, 96, 1, '#3B4654');
+
+        // Draw each room in strict depth order: BG -> CHARACTER -> FG -> FX
+        const steamFrame = ((clockSec * 4) | 0) % 3;
+        const screenFrame = ((clockSec * 2) | 0) % 2;
+
+        for (const actor of actors) {
+          const { slot } = actor;
+          const assets = roomsMap[slot.room];
+
+          // 1. Background layer
+          pctx.drawImage(assets.bg, slot.x, slot.y);
+
+          // 2. Micro-character (12x14 anchored so local y=13 stands on y=27)
+          const charSheet = charCanvases.get(slot.charId);
+          const cx = Math.round(slot.x + actor.x);
+          const cy = slot.y + (SLAB_Y - CHAR_FH); // y + 14 -> feet at y + 27!
+          const srcX = actor.frame * CHAR_FW;
+
+          pctx.save();
+          if (actor.dir < 0) {
+            pctx.translate(cx + CHAR_FW, cy);
+            pctx.scale(-1, 1);
+            pctx.drawImage(charSheet, srcX, 0, CHAR_FW, CHAR_FH, 0, 0, CHAR_FW, CHAR_FH);
+          } else {
+            pctx.drawImage(charSheet, srcX, 0, CHAR_FW, CHAR_FH, cx, cy, CHAR_FW, CHAR_FH);
+          }
+          pctx.restore();
+
+          // 3. Foreground layer (characters visibly walk BEHIND desks/counters/ladders!)
+          if (showFg) {
+            pctx.drawImage(assets.fg, slot.x, slot.y);
+          }
+
+          // 4. Animated FX overlays
+          if (slot.room === 'coffee' && showFg) {
+            pctx.drawImage(fxSteam, steamFrame * 8, 0, 8, 8, slot.x + 10, slot.y + 6, 8, 8);
+          } else if (slot.room === 'office' && showFg) {
+            pctx.drawImage(fxScreens, screenFrame * ROOM_W, 0, ROOM_W, ROOM_H, slot.x, slot.y, ROOM_W, ROOM_H);
+          }
+        }
+
+        // Ground street sidewalk strip (y=68..71)
+        rect(pctx, 0, 68, 96, 1, '#64748B');
+        rect(pctx, 0, 69, 96, 3, '#334155');
+
+        // Optional Night Warm Glow lighting pass
+        if (night) {
+          pctx.fillStyle = 'rgba(15, 23, 52, 0.36)';
+          pctx.fillRect(0, 4, 96, 64);
+
+          pctx.save();
+          pctx.globalCompositeOperation = 'lighter';
+          // Coffee hanging lamps
+          drawWarmHalo(pctx, 10, 42, 13, 'rgba(255, 214, 102, 0.55)');
+          drawWarmHalo(pctx, 37, 42, 13, 'rgba(255, 214, 102, 0.55)');
+          // Studio bedside + ceiling lamp
+          drawWarmHalo(pctx, 48 + 30, 4 + 17, 14, 'rgba(255, 209, 102, 0.55)');
+          drawWarmHalo(pctx, 48 + 24, 4 + 3, 12, 'rgba(255, 224, 130, 0.40)');
+          // Crew hanging bulb
+          drawWarmHalo(pctx, 48 + 24, 36 + 5, 14, 'rgba(255, 224, 130, 0.48)');
+          // Office glowing cyan monitors
+          if (showFg) {
+            drawWarmHalo(pctx, 13, 4 + 16, 9, 'rgba(56, 189, 248, 0.45)');
+            drawWarmHalo(pctx, 28, 4 + 16, 9, 'rgba(56, 189, 248, 0.45)');
+          }
+          pctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 7. EXPORT PANEL THUMBNAILS + INDIVIDUAL PNG + FULL ZIP DOWNLOAD
+      // =========================================================================
+      const filterBar = document.getElementById('filterBar');
+      const assetGrid = document.getElementById('assetGrid');
+      const assetCount = document.getElementById('assetCount');
+      let activeFilter = 'all';
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function canvasToBlob(canvas) {
+        return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      }
+
+      function renderAssetGrid() {
+        const list = activeFilter === 'all'
+          ? ALL_ASSETS
+          : ALL_ASSETS.filter(a => a.folder === activeFilter);
+
+        assetCount.textContent = list.length;
+        assetGrid.innerHTML = '';
+
+        for (const item of list) {
+          const card = document.createElement('div');
+          card.className = 'asset-card';
+
+          const head = document.createElement('div');
+          head.className = 'asset-head';
+          head.innerHTML = `<span class="asset-name">${item.name}</span><span class="asset-folder">${item.folder}/</span>`;
+
+          const box = document.createElement('div');
+          box.className = 'thumb-box checker';
+          const thumb = makeCanvas(item.canvas.width, item.canvas.height);
+          thumb.className = 'pixelated';
+          thumb.getContext('2d').drawImage(item.canvas, 0, 0);
+
+          // Integer pixel zoom so thumbnails always stay razor-sharp
+          const scale = item.canvas.width <= 24 ? 5 : item.canvas.width <= 48 ? 3 : 2;
+          thumb.style.width = `${item.canvas.width * scale}px`;
+          thumb.style.height = `${item.canvas.height * scale}px`;
+          box.appendChild(thumb);
+
+          const foot = document.createElement('div');
+          foot.className = 'asset-foot';
+          const dim = document.createElement('span');
+          dim.className = 'asset-dim';
+          dim.textContent = item.desc;
+
+          const dlBtn = document.createElement('button');
+          dlBtn.textContent = '⬇ PNG';
+          dlBtn.addEventListener('click', async () => {
+            const blob = await canvasToBlob(item.canvas);
+            triggerDownload(blob, item.name);
+          });
+
+          foot.appendChild(dim);
+          foot.appendChild(dlBtn);
+          card.appendChild(head);
+          card.appendChild(box);
+          card.appendChild(foot);
+          assetGrid.appendChild(card);
+        }
+      }
+
+      for (const f of ['all', 'rooms', 'characters', 'fx']) {
+        const btn = document.createElement('button');
+        btn.textContent = f === 'all' ? `All (${ALL_ASSETS.length})` : `${f}/`;
+        btn.classList.toggle('active', f === activeFilter);
+        btn.addEventListener('click', () => {
+          activeFilter = f;
+          Array.from(filterBar.children).forEach(b => b.classList.toggle('active', b === btn));
+          renderAssetGrid();
+        });
+        filterBar.appendChild(btn);
+      }
+
+      document.getElementById('btnDownloadManifest').addEventListener('click', () => {
+        const blob = new Blob([buildManifestJson()], { type: 'application/json' });
+        triggerDownload(blob, 'rooms_manifest.json');
+      });
+
+      document.getElementById('btnDownloadZip').addEventListener('click', async () => {
+        if (typeof JSZip === 'undefined') {
+          alert('JSZip CDN failed to load. Please check your internet connection.');
+          return;
+        }
+        const btn = document.getElementById('btnDownloadZip');
+        const old = btn.textContent;
+        btn.textContent = '⏳ Packing ZIP...';
+        btn.disabled = true;
+        try {
+          const zip = new JSZip();
+          for (const item of ALL_ASSETS) {
+            const blob = await canvasToBlob(item.canvas);
+            zip.file(`${item.folder}/${item.name}`, blob);
+          }
+          zip.file('rooms_manifest.json', buildManifestJson());
+          const archive = await zip.generateAsync({ type: 'blob' });
+          triggerDownload(archive, 'tower_interior_pixel_forge.zip');
+        } finally {
+          btn.textContent = old;
+          btn.disabled = false;
+        }
+      });
+
+      chkShowFg.addEventListener('change', renderTowerPreview);
+      chkNightGlow.addEventListener('change', renderTowerPreview);
+
+      // =========================================================================
+      // 8. ANIMATION LOOP
+      // =========================================================================
+      let lastTs = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        if (chkAnimate.checked) {
+          clockSec += dt;
+          for (const actor of actors) {
+            actor.x += actor.dir * actor.speed * dt;
+            if (actor.x >= actor.slot.maxX) {
+              actor.x = actor.slot.maxX;
+              actor.dir = -1;
+            } else if (actor.x <= actor.slot.minX) {
+              actor.x = actor.slot.minX;
+              actor.dir = 1;
+            }
+            actor.animAccum += dt;
+            if (actor.animAccum >= 1 / 8) {
+              actor.animAccum -= 1 / 8;
+              actor.frame = (actor.frame + 1) % CHAR_FRAMES;
+            }
+          }
+        }
+
+        renderTowerPreview();
+        requestAnimationFrame(loop);
+      }
+
+      renderAssetGrid();
+      renderTowerPreview();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
